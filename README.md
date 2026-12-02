@@ -89,7 +89,7 @@ Firefox : module temporaire). Les vidéos ci-dessous montrent chaque étape.
 
 ### En vidéo : Windows, de l'installateur à une première vidéo (2 min)
 
-https://github.com/user-attachments/assets/8e3a85e9-5e8c-4e90-9755-61be961233a7
+https://github.com/user-attachments/assets/c1b199b9-0943-428e-a8b1-f83d6fe9c96b
 
 Lecteur absent (hors de github.com) : [vidéo MP4](docs/video/installation-windows.mp4),
 [affiche](docs/video/installation-windows.jpg).
@@ -101,7 +101,7 @@ vidéo" sur YouTube, choix de la qualité, suivi et dossier des vidéos. Tournag
 
 ### En vidéo : Linux, de l'installation à une première vidéo (1 min 20)
 
-https://github.com/user-attachments/assets/e2b73f59-673c-4208-93e5-27dd3b5dcc93
+https://github.com/user-attachments/assets/81cdaa9b-b60b-41c1-84cc-5403db7fab56
 
 Lecteur absent (hors de github.com) : [vidéo MP4](docs/video/installation-linux.mp4),
 [affiche](docs/video/installation-linux.jpg).
