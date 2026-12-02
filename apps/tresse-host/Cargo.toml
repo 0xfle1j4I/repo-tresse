@@ -1,0 +1,17 @@
+[package]
+name = "tresse-host"
+description = "Hôte de messagerie native lancé par le navigateur"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tresse-ipc.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace = true

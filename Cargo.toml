@@ -1,0 +1,145 @@
+# Workspace Tresse : backend Rust (moteur, file, stockage, vidéos, canal local, hôte natif, CLI).
+# Modèle : skill rust-stack (lints, profils), adapté à une application de bureau (pas d'axum ni de
+# sqlx). Le frontend (responsable : l'auteur d'IDM-REA) rejoindra le workspace avec sa propre règle de
+# couches (xtask/src/layers.rs) et l'ADR-0013.
+#
+# Dépendances : versions vérifiées sur crates.io le 2026-11-30, publiées depuis plus de 72 h.
+# Mise à jour : une crate à la fois (cargo update -p <crate> --precise <version>), changelog lu, CI verte.
+
+[workspace]
+resolver = "3"
+members = [
+    "crates/tresse-core",
+    "crates/tresse-api",
+    "crates/tresse-engine",
+    "crates/tresse-store",
+    "crates/tresse-media",
+    "crates/tresse-ipc",
+    "crates/tresse-sys",
+    "crates/tresse-service",
+    "crates/tresse-testkit",
+    "apps/tresse-host",
+    "apps/tresse-cli",
+    "apps/tresse-desktop/src-tauri",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.1"
+edition = "2024"
+rust-version = "1.99" # version épinglée dans rust-toolchain.toml ; aucune autre n'est testée
+publish = false
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+bytes = "1.12.2"
+# Espace disque libre avant la préallocation (NEW-15).
+fs4 = "1.1.0"
+# Hasard du système : secret local et défis du canal (ADR-0006).
+getrandom = "0.4.3"
+# Poignée de main HMAC-SHA256 du canal local (NEW-10) ; sha2 0.11.3 avait moins de 72 h.
+hmac = "0.13.0"
+sha2 = "0.11.1"
+http-body-util = "0.1.5"
+hyper = { version = "1.13.0", features = ["server", "http1"] }
+hyper-util = { version = "0.1.21", features = ["tokio"] }
+jiff = "1.0.3"
+# Pile HTTP de l'ADR-0004 : rustls (aws-lc-rs) + vérificateur du système, HTTP/1.1, sans décompression.
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "system-proxy"] }
+serde = { version = "1.0.229", features = ["derive"] }
+# SQLite compilé avec l'application : même version partout (ADR-0003).
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde_json = "1.0.154"
+# Tauri épinglé exactement : la 2.13.0 (2026-11-28) a moins de 72 h ; la famille tauri-* suit.
+tauri = { version = "=2.12.7", features = ["tray-icon"] }
+tauri-build = { version = "=2.7.6", features = [] }
+tauri-plugin-opener = "2.7.3"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7.20"
+# Presse-papiers (UI-07), Linux : sélection CLIPBOARD de X11 (et de XWayland), changements signalés
+# par XFixes ; Rust pur, sans dépendance de licence BSL (arboard tirerait clipboard-win).
+x11rb = { version = "0.14.0", default-features = false, features = ["xfixes"] }
+# Journaux (6.8, NEW-14) : champs nommés, adresses épurées, fichiers quotidiens gardés 7 jours ;
+# tracing est déjà tiré par Tauri et reqwest. Sans couleurs ANSI ni pont `log`.
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["fmt", "env-filter", "std"] }
+tracing-appender = "0.2.5"
+# Adresse d'origine d'un fichier terminé (NEW-07, ADR-0015), Linux, option désactivée par défaut :
+# attributs étendus user.xdg.*, sans unsafe dans Tresse (rustix, déjà au verrou, fait les appels).
+xattr = { version = "1.7.0", default-features = false }
+# Lancement de yt-dlp (ADR-0007) : arbre de processus tué à l'annulation (groupe de processus Unix,
+# objet de tâche Windows), sans fenêtre de console.
+process-wrap = { version = "11.0.0", default-features = false, features = ["tokio1", "process-group", "job-object", "creation-flags", "kill-on-drop"] }
+# Manifeste des outils vidéo (tools.toml, ADR-0007) ; même version que celle déjà tirée par Tauri.
+toml = { version = "1.2.3", default-features = false, features = ["parse", "serde", "std"] }
+ts-rs = "12.0.1"
+unicode-normalization = "0.1.26"
+url = "2.5.9"
+uuid = { version = "1.29.3", features = ["v4"] }
+# Archives des outils vidéo (Deno, ffmpeg) : lecture seule, deflate via flate2 + zlib-rs (déjà
+# présents) ; extraction bornée (NEW-12).
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Enregistrement de l'hôte natif sous Windows (clés HKCU) ; la 0.101.0 avait moins de 72 h.
+windows-registry = "0.100.0"
+# Presse-papiers Windows (UI-07, ADR-0016) : API sûre, numéro de séquence sans lire le contenu.
+clipboard-win = { version = "5.4.3", default-features = false, features = ["std"] }
+# Tests seulement.
+proptest = "1.12.0"
+tempfile = "3.27.0"
+# Crates internes : chemin ET version (sans version, cargo deny les compte comme des jokers).
+tresse-api = { path = "crates/tresse-api", version = "0.1.0" }
+tresse-core = { path = "crates/tresse-core", version = "0.1.0" }
+tresse-store = { path = "crates/tresse-store", version = "0.1.0" }
+tresse-engine = { path = "crates/tresse-engine", version = "0.1.0" }
+tresse-ipc = { path = "crates/tresse-ipc", version = "0.1.0" }
+tresse-media = { path = "crates/tresse-media", version = "0.1.0" }
+tresse-sys = { path = "crates/tresse-sys", version = "0.1.0" }
+tresse-testkit = { path = "crates/tresse-testkit", version = "0.1.0" }
+tresse-service = { path = "crates/tresse-service", version = "0.1.0" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unsafe_op_in_unsafe_fn = "warn"
+unused_lifetimes = "warn"
+
+[workspace.lints.clippy]
+# Groupes : correctness, suspicious, style, complexity et perf sont actifs par défaut.
+pedantic = { level = "warn", priority = -1 }
+# Habitudes interdites (la CI lance clippy avec -D warnings : warn = bloquant).
+allow_attributes = "deny"                # #[expect(...)] au lieu de #[allow(...)]
+allow_attributes_without_reason = "deny" # reason = "..." obligatoire
+dbg_macro = "deny"
+expect_used = "warn"
+panic = "deny"
+print_stderr = "warn"
+print_stdout = "warn"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+# Robustesse face aux données externes (réponses HTTP, messages du navigateur, sortie de yt-dlp).
+indexing_slicing = "warn"
+string_slice = "warn"
+# Asynchrone
+await_holding_lock = "deny"
+large_futures = "warn"
+# Pedantic peu utiles pour une application (pas une bibliothèque publiée).
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+must_use_candidate = "allow"
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+panic = "unwind" # un panic reste journalisable et l'arrêt propre peut s'exécuter
+strip = "symbols"
+
+# Profilage (cargo build --profile profiling) : optimisé mais avec symboles.
+[profile.profiling]
+inherits = "release"
+debug = true
+strip = "none"

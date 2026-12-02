@@ -1,0 +1,192 @@
+/* Tresse : jetons de docs/visual-style.md (contrastes mesurés), angles nets, polices embarquées. */
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@theme inline {
+  --radius-*: initial;
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --color-fond: var(--fond);
+  --color-surface: var(--surface);
+  --color-surface-haute: var(--surface-haute);
+  --color-separateur: var(--separateur);
+  --color-bordure: var(--bordure-controle);
+  --color-texte: var(--texte);
+  --color-texte-doux: var(--texte-doux);
+  --color-texte-discret: var(--texte-discret);
+  --color-accent: var(--accent);
+  --color-erreur: var(--erreur);
+  --color-succes: var(--succes);
+  --color-attention: var(--attention);
+}
+
+/* Thème clair (valeurs de base), puis sombre par le système ou par le réglage. */
+:root {
+  --fond: #f4f1ff;
+  --surface: #ffffff;
+  --surface-haute: #e9e4f7;
+  --separateur: #dcd5f0;
+  --bordure-controle: #8a80b8;
+  --texte: #090040;
+  --texte-doux: #352d6b;
+  --texte-discret: #5c5390;
+  --action: #471396;
+  --sur-action: #ffffff;
+  --action-2: #e9e4f7;
+  --sur-action-2: #090040;
+  --accent: #8a1fd6;
+  --focus: #8a1fd6;
+  --piste: #dcd5f0;
+  --brin-1: #b13bff;
+  --brin-2: #471396;
+  --brin-3: #090040;
+  --succes: #1a7f4b;
+  --erreur: #c2183f;
+  --attention: #7a5c00;
+  --signal: #ffcc00;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --fond: #090040;
+    --surface: #14094f;
+    --surface-haute: #1e1260;
+    --separateur: #2a1c75;
+    --bordure-controle: #7a6fb5;
+    --texte: #f4f1ff;
+    --texte-doux: #c9c2e6;
+    --texte-discret: #9d93c7;
+    --action: #ffcc00;
+    --sur-action: #090040;
+    --action-2: #471396;
+    --sur-action-2: #f4f1ff;
+    --accent: #b13bff;
+    --focus: #ffcc00;
+    --piste: #2a1c75;
+    --brin-1: #b13bff;
+    --brin-2: #ffcc00;
+    --brin-3: #f4f1ff;
+    --succes: #2bd67b;
+    --erreur: #ff5c7a;
+    --attention: #ffcc00;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --fond: #090040;
+  --surface: #14094f;
+  --surface-haute: #1e1260;
+  --separateur: #2a1c75;
+  --bordure-controle: #7a6fb5;
+  --texte: #f4f1ff;
+  --texte-doux: #c9c2e6;
+  --texte-discret: #9d93c7;
+  --action: #ffcc00;
+  --sur-action: #090040;
+  --action-2: #471396;
+  --sur-action-2: #f4f1ff;
+  --accent: #b13bff;
+  --focus: #ffcc00;
+  --piste: #2a1c75;
+  --brin-1: #b13bff;
+  --brin-2: #ffcc00;
+  --brin-3: #f4f1ff;
+  --succes: #2bd67b;
+  --erreur: #ff5c7a;
+  --attention: #ffcc00;
+  color-scheme: dark;
+}
+
+* {
+  border-radius: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--fond);
+  color: var(--texte);
+}
+
+body {
+  margin: 0;
+  font: 400 14px/20px var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+  /* Sans alternatives contextuelles : Inter remplaçait le x de "640x360" par un signe de multiplication
+     dans les noms de fichiers (recette Windows 10, 0.1.0). */
+  font-feature-settings: 'calt' 0;
+  overflow: hidden;
+}
+
+.racine {
+  display: contents;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input,
+select,
+textarea {
+  font-size: max(14px, 1em);
+  background: var(--surface);
+  border: 1px solid var(--bordure-controle);
+  padding: 6px 10px;
+  min-height: 32px;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--accent);
+}
+
+input:disabled,
+select:disabled {
+  opacity: 0.55;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.libelle {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--texte-discret);
+}
+
+.visuellement-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

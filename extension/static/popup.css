@@ -1,0 +1,96 @@
+/* Identité de Tresse (docs/visual-style.md) : violet, angles nets, Inter. */
+:root {
+  --fond: #f4f1ff;
+  --surface: #ffffff;
+  --separateur: #dcd5f0;
+  --texte: #090040;
+  --texte-discret: #5c5390;
+  --action: #471396;
+  --sur-action: #ffffff;
+  --accent: #8a1fd6;
+  --succes: #1a7f4b;
+  --attention: #7a5c00;
+  --erreur: #c2183f;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #090040;
+    --surface: #14094f;
+    --separateur: #2a1c75;
+    --texte: #f4f1ff;
+    --texte-discret: #9d93c7;
+    --action: #ffcc00;
+    --sur-action: #090040;
+    --accent: #b13bff;
+    --succes: #2bd67b;
+    --attention: #ffcc00;
+    --erreur: #ff5c7a;
+  }
+}
+
+html, body { background: var(--surface); }
+
+body {
+  width: 360px;
+  margin: 0;
+  padding: 14px 16px;
+  font: 13px/1.4 "Inter", "Segoe UI", system-ui, sans-serif;
+  color: var(--texte);
+}
+
+body.options { width: auto; max-width: 640px; margin: 24px auto; padding: 0 16px; }
+
+header { display: flex; align-items: center; gap: 10px; }
+h1 { font-size: 15px; margin: 0; }
+h2 { font-size: 12px; margin: 16px 0 6px; color: var(--texte-discret); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+
+.status { margin: 12px 0; padding: 8px 10px; background: var(--fond); border-left: 3px solid var(--accent); }
+.status.ok { color: var(--succes); border-color: var(--succes); }
+.status.warn { color: var(--attention); border-color: var(--attention); }
+.status.error { color: var(--erreur); border-color: var(--erreur); }
+
+.option { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; cursor: pointer; }
+.option input { margin-top: 2px; accent-color: var(--action); }
+
+button.primary {
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px;
+  border: 0;
+  color: var(--sur-action);
+  background: var(--action);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+button.primary:disabled { opacity: .5; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+button.link { border: 0; background: none; color: var(--accent); cursor: pointer; font: inherit; padding: 9px 4px; }
+
+ul { list-style: none; padding: 0; margin: 0; }
+li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--separateur); }
+li .tag { min-width: 42px; font-weight: 600; color: var(--accent); }
+li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+li button { border: 1px solid var(--separateur); background: var(--surface); color: var(--texte); padding: 4px 8px; font: inherit; cursor: pointer; }
+
+.hint { color: var(--texte-discret); }
+
+footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; color: var(--texte-discret); font-size: 12px; }
+footer a { color: var(--accent); }
+
+textarea, input[type=number] {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 8px;
+  border: 1px solid var(--separateur);
+  background: var(--surface);
+  color: var(--texte);
+}
+textarea { min-height: 90px; }
+label.field { display: block; margin: 18px 0 6px; font-weight: 600; }
+.actions { display: flex; gap: 12px; align-items: center; margin-top: 20px; }
+.actions button.primary { width: auto; margin: 0; padding: 9px 18px; }

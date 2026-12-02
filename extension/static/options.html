@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Options de Tresse</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="options">
+  <header>
+    <img src="icons/48.png" alt="" width="32" height="32">
+    <h1>Options de l'extension Tresse</h1>
+  </header>
+
+  <label class="option"><input type="checkbox" id="capture"> <span>Confier les téléchargements du navigateur à Tresse</span></label>
+  <label class="option"><input type="checkbox" id="videoButton"> <span>Afficher le bouton "Télécharger cette vidéo" sur les lecteurs</span></label>
+
+  <label class="field" for="extensions">Types de fichiers capturés</label>
+  <textarea id="extensions" spellcheck="false"></textarea>
+  <p class="hint">Extensions séparées par des espaces. Sans extension, les fichiers binaires, archives, vidéos et musiques sont aussi capturés.</p>
+
+  <label class="field" for="excludedSites">Sites jamais capturés</label>
+  <textarea id="excludedSites" spellcheck="false" placeholder="banque.fr intranet.local"></textarea>
+  <p class="hint">Domaines séparés par des espaces ; leurs sous-domaines sont inclus.</p>
+
+  <label class="field" for="buttonHiddenSites">Sites sans bouton "Télécharger cette vidéo"</label>
+  <textarea id="buttonHiddenSites" spellcheck="false" placeholder="exemple.com"></textarea>
+  <p class="hint">Rempli par le menu du bouton ("Ne plus afficher ce bouton sur..."). La croix du bouton ne le masque que pour la vidéo en cours.</p>
+
+  <label class="field" for="minSizeKb">Taille minimale capturée (Kio)</label>
+  <input type="number" id="minSizeKb" min="0" step="1">
+  <p class="hint">0 = aucune limite. Les fichiers plus petits restent au navigateur.</p>
+
+  <p class="hint">Les liens magnet et les fichiers .torrent restent au navigateur. Alt + clic sur un lien laisse le navigateur télécharger lui-même.</p>
+
+  <div class="actions">
+    <button id="save" class="primary">Enregistrer</button>
+    <button id="reset" class="link">Valeurs par défaut</button>
+    <span id="saved" class="hint" role="status"></span>
+  </div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

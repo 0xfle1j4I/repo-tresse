@@ -1,0 +1,6 @@
+# Modèle clippy.toml (racine du workspace).
+# Dans les tests, un panic est un échec de test, pas un DoS : on y autorise unwrap/expect/panic.
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true

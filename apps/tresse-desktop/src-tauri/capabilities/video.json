@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "video",
+  "description": "Fenêtre vidéo : analyse et choix de la qualité.",
+  "windows": [
+    "video-*"
+  ],
+  "permissions": [
+    "allow-get-info",
+    "allow-take-window-payload",
+    "allow-get-settings",
+    "allow-analyze-media",
+    "allow-add-media-download",
+    "allow-open-window",
+    "allow-close-window"
+  ]
+}

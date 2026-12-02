@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-move-download"
+description = "Enables the move_download command without any pre-configured scope."
+commands.allow = ["move_download"]
+
+[[permission]]
+identifier = "deny-move-download"
+description = "Denies the move_download command without any pre-configured scope."
+commands.deny = ["move_download"]

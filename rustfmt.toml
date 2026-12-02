@@ -1,0 +1,6 @@
+# Modèle rustfmt.toml : rester proche des défauts (lisible par tous, humains et agents).
+# L'édition est indiquée ici pour que rustfmt lancé seul (hook rust-fmt) formate comme cargo fmt.
+edition = "2024"
+newline_style = "Unix"
+use_field_init_shorthand = true
+use_try_shorthand = true

@@ -1,0 +1,71 @@
+# Paquet Arch Linux (Arch, Omarchy, Manjaro) de Tresse, construit depuis les sources (T9.1, ADR-0012).
+#
+# Pas encore publié sur l'AUR : pas de licence de réutilisation (ADR-0011). En attendant :
+#   cd packaging/arch && makepkg -si
+# construit l'étiquette v$pkgver du dépôt GitHub. Pour construire la copie locale (branche courante) :
+#   TRESSE_SOURCE="git+file://$(git rev-parse --show-toplevel)#branch=main" makepkg -si
+#
+# Réseau pendant prepare() seulement (crates de Cargo.lock, paquets de package-lock.json) ; build()
+# travaille hors ligne (CARGO_NET_OFFLINE).
+
+pkgname=tresse
+pkgver=0.1.1
+pkgrel=1
+pkgdesc="Gestionnaire de téléchargements multi-connexions avec capture depuis le navigateur"
+arch=('x86_64')
+url="https://github.com/0xfle1j4I/repo-tresse"
+license=('LicenseRef-tous-droits-reserves')
+depends=('webkit2gtk-4.1' 'gtk3' 'libayatana-appindicator' 'hicolor-icon-theme')
+makedepends=('git' 'rustup' 'npm')
+optdepends=('ffmpeg: fusion et conversion des vidéos téléchargées')
+options=('!lto' '!debug')
+source=("tresse::${TRESSE_SOURCE:-git+https://github.com/0xfle1j4I/repo-tresse.git#tag=v$pkgver}")
+sha256sums=('SKIP')
+
+prepare() {
+  cd tresse
+  # Chaîne Rust épinglée par rust-toolchain.toml (installée par rustup si besoin).
+  export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+  rustup toolchain install --profile minimal "$RUSTUP_TOOLCHAIN"
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+  (cd apps/tresse-desktop/ui && npm ci --ignore-scripts --no-audit --no-fund)
+}
+
+build() {
+  cd tresse
+  export RUSTUP_TOOLCHAIN="$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)"
+  export CARGO_TARGET_DIR="$srcdir/target"
+  export CARGO_NET_OFFLINE=true
+  # Construit l'interface puis l'application et l'hôte natif (beforeBuildCommand de Tauri).
+  (cd apps/tresse-desktop/ui && npm run tauri -- build --ci --no-bundle)
+}
+
+package() {
+  cd tresse
+  local cible="$srcdir/target/release"
+  install -Dm755 "$cible/tresse-desktop" "$pkgdir/usr/bin/tresse-desktop"
+  # L'hôte de messagerie native vit à côté de l'application qui le déclare aux navigateurs.
+  install -Dm755 "$cible/tresse-host" "$pkgdir/usr/bin/tresse-host"
+
+  sed -e 's/{{name}}/Tresse/' \
+    -e 's/{{comment}}/Gestionnaire de téléchargements multi-connexions/' \
+    -e 's/{{exec}}/tresse-desktop/g' \
+    -e 's/{{icon}}/tresse-desktop/' \
+    apps/tresse-desktop/src-tauri/linux/tresse.desktop \
+    >"$srcdir/tresse-desktop.desktop"
+  install -Dm644 "$srcdir/tresse-desktop.desktop" \
+    "$pkgdir/usr/share/applications/tresse-desktop.desktop"
+
+  local icones=apps/tresse-desktop/src-tauri/icons taille
+  for taille in 16 32 48 64 128; do
+    install -Dm644 "$icones/${taille}x${taille}.png" \
+      "$pkgdir/usr/share/icons/hicolor/${taille}x${taille}/apps/tresse-desktop.png"
+  done
+  install -Dm644 "$icones/128x128@2x.png" \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/tresse-desktop.png"
+  install -Dm644 "$icones/icon.png" \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/tresse-desktop.png"
+
+  install -Dm644 docs/licences-tierces.md "$pkgdir/usr/share/doc/tresse/licences-tierces.md"
+  install -Dm644 docs/installation.md "$pkgdir/usr/share/doc/tresse/installation.md"
+}

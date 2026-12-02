@@ -1,0 +1,102 @@
+# CI de Tresse : mêmes contrôles que `cargo xtask ci` (Linux et Windows), plus l'interface
+# (SvelteKit). Actions officielles épinglées par SHA (pas par tag) ; permissions minimales ;
+# aucune action tierce ; scripts d'installation npm désactivés.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Chaîne d'outils (rust-toolchain.toml)
+        run: rustup show active-toolchain && cargo --version && cargo clippy --version
+      - name: Bibliothèques système de Tauri (WebKitGTK, GTK, barre système)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev libxdo-dev
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets --all-features --locked -- -D warnings
+      - name: Tests
+        run: cargo test --workspace --locked
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Script d'installation, prérequis (Linux)
+        if: runner.os == 'Linux'
+        run: bash scripts/installer.sh --verifier
+      - name: Script d'installation, prérequis (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/installer.ps1 -Verifier
+
+  controles:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Couches (ADR-0001)
+        run: cargo xtask check-layers
+      - name: Catalogue des comportements
+        run: cargo xtask behaviors
+      - name: Types TypeScript à jour (contrat)
+        run: cargo xtask types --check
+      - name: Outils d'audit (versions épinglées)
+        run: cargo install --locked cargo-deny@0.20.2 cargo-audit@0.22.2
+      - name: cargo deny (avis, licences, doublons, sources)
+        run: cargo deny check
+      - name: cargo audit
+        run: cargo audit
+      - name: Script d'installation Linux (shellcheck)
+        run: shellcheck scripts/installer.sh
+
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/tresse-desktop/ui
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - name: Dépendances (lockfile, sans scripts d'installation)
+        run: npm ci --ignore-scripts
+      - name: Types et accessibilité (svelte-check, avertissements bloquants)
+        run: npm run check
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: npm audit
+        run: npm audit --audit-level=low

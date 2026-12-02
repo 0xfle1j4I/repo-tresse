@@ -1,0 +1,17 @@
+/target
+**/node_modules/
+**/dist/
+.env
+.env.*
+!.env.example
+*.log
+/fuzz/artifacts/
+/fuzz/corpus/*/.tmp*
+/fuzz/target/
+/fuzz/coverage/
+/fuzz/journaux/
+/packaging/arch/src/
+/packaging/arch/pkg/
+/packaging/arch/tresse/
+/packaging/arch/*.pkg.tar.*
+/video/out/

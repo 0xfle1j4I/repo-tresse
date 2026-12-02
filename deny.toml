@@ -1,0 +1,68 @@
+# Modèle deny.toml (cargo-deny 0.20) : `cargo deny check` à la racine du workspace.
+# advisories : vulnérabilités, crates non maintenues ou yanked (base RustSec)
+# licenses   : liste blanche de licences (conformité)
+# bans       : doublons, dépendances interdites, versions "*"
+# sources    : crates.io uniquement (pas de registre ou de dépôt git inconnu)
+
+[graph]
+all-features = true
+
+[advisories]
+# Ne jamais ignorer un avis sans commentaire : ID, raison, date de réévaluation.
+# Exceptions décidées le 2026-11-30 (ADR-0014) : crates "non maintenues" tirées par Tauri sous Linux,
+# sans faille connue et sans version corrigée compatible. Réévaluer à chaque mise à jour de Tauri ou
+# de tauri-plugin-opener, et au plus tard le 2027-03-01.
+ignore = [
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error (macro de compilation) via gtk/glib 0.18, liaisons GTK 3 de Tauri sous Linux ; pas d'alternative tant que Tauri reste sur GTK 3 (ADR-0014)" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant fusionné dans zbus 6 ; tiré par zbus 5 via tauri-plugin-opener 2.7 (exige zbus ^5.9) ; à retirer quand le greffon passera à zbus 6 (ADR-0014)" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names fusionné dans zbus 6 ; même chemin que RUSTSEC-2026-0370 (ADR-0014)" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive fusionné dans zbus 6 ; même chemin que RUSTSEC-2026-0370 (ADR-0014)" },
+]
+
+[licenses]
+# Licences permissives rencontrées dans la stack (vérifié le 2026-10-17 : axum, sqlx, utoipa,
+# reqwest, jsonwebtoken, aws-lc-rs). Toute nouvelle licence = décision explicite, jamais en bloc.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "CDLA-Permissive-2.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.93
+# MPL-2.0 (copyleft faible, fichier par fichier) : autorisée crate par crate, jamais en bloc (ADR-0014).
+# Toutes tirées par Tauri (analyse CSS de tauri-utils et wry, `option-ext` via `dirs`), utilisées sans
+# modification ; les paquets indiquent où obtenir leur code source (docs/licences-tierces.md).
+exceptions = [
+    { allow = ["MPL-2.0"], crate = "cssparser" },
+    { allow = ["MPL-2.0"], crate = "cssparser-macros" },
+    { allow = ["MPL-2.0"], crate = "dtoa-short" },
+    { allow = ["MPL-2.0"], crate = "option-ext" },
+    { allow = ["MPL-2.0"], crate = "selectors" },
+    # Presse-papiers Windows (ADR-0016) : licence Boost, permissive, approuvée par l'OSI.
+    { allow = ["BSL-1.0"], crate = "clipboard-win" },
+    { allow = ["BSL-1.0"], crate = "error-code" },
+]
+
+# Crates du workspace non publiées (publish = false) : pas besoin de champ license.
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Crates interdites dans ce projet (exemples) : préférer les équivalents de la stack.
+deny = [
+    { crate = "openssl", reason = "rustls + aws-lc-rs dans toute la stack" },
+    { crate = "native-tls", reason = "rustls + aws-lc-rs dans toute la stack" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

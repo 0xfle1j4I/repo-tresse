@@ -1,0 +1,3 @@
+# Commande `cargo xtask <commande>` (contrôles d'architecture, catalogue, CI locale).
+[alias]
+xtask = "run --quiet --package xtask --"

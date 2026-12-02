@@ -1,0 +1,8 @@
+# Fins de ligne LF partout (rustfmt.toml impose newline_style = "Unix", y compris sous Windows).
+* text=auto eol=lf
+*.svg text eol=lf
+*.png binary
+*.ico binary
+*.woff2 binary
+# Corpus de fuzzing : octets quelconques, gardés tels quels (aucune conversion de fin de ligne).
+fuzz/corpus/** binary

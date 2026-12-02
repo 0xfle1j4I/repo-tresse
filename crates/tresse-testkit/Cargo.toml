@@ -1,0 +1,17 @@
+[package]
+name = "tresse-testkit"
+description = "Outils de test : faux serveur HTTP, faux yt-dlp (dev-dependency seulement)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bytes.workspace = true
+http-body-util.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
+tokio.workspace = true

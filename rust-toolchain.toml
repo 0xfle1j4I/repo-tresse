@@ -1,0 +1,6 @@
+# Version de Rust épinglée : mêmes résultats en local, en CI et sur un autre poste.
+# Mise à jour volontaire : changer channel, puis CI verte (fmt, clippy, tests) avant fusion.
+[toolchain]
+channel = "1.99.1"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

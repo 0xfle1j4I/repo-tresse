@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "resources": {
+      "../../../docs/licences-tierces.md": "licences-tierces.md",
+      "../../../extension/dist/": "extension/chromium/",
+      "../../../extension/dist-firefox/": "extension/firefox/",
+      "../../../extension/tresse-firefox.xpi": "extension/tresse-firefox.xpi"
+    }
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Tresse</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="icons/32.png" alt="" width="24" height="24">
+    <h1>Tresse</h1>
+  </header>
+
+  <p id="status" class="status" role="status">Connexion à Tresse...</p>
+
+  <div id="access" class="status warn" hidden>
+    <p>Tresse n'a pas accès aux sites : sans cela, le bouton "Télécharger cette vidéo" et la capture
+      ne marchent que là où vous l'avez autorisé (réglage de Firefox et LibreWolf).</p>
+    <button id="grant" class="primary">Autoriser Tresse sur tous les sites</button>
+  </div>
+
+  <label class="option">
+    <input type="checkbox" id="capture">
+    <span>Confier les téléchargements du navigateur à Tresse</span>
+  </label>
+  <label class="option">
+    <input type="checkbox" id="videoButton">
+    <span>Bouton "Télécharger cette vidéo" sur les lecteurs</span>
+  </label>
+
+  <button id="pageVideo" class="primary">Télécharger la vidéo de cette page</button>
+
+  <section>
+    <h2>Flux repérés sur cet onglet <span id="mediaCount"></span></h2>
+    <ul id="media"></ul>
+    <p id="noMedia" class="hint">Aucun pour l'instant : lancez la lecture d'une vidéo.</p>
+  </section>
+
+  <footer>
+    <span>Alt + clic sur un lien : le navigateur télécharge lui-même</span>
+    <a href="#" id="options">Options</a>
+  </footer>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

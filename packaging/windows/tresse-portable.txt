@@ -1,0 +1,16 @@
+Tresse, version portable
+
+Ce fichier rend Tresse portable : tant qu'il reste à côté de tresse-desktop.exe, la liste des
+téléchargements, les réglages, les outils vidéo et les journaux sont rangés dans le dossier
+"donnees", à côté de lui. Supprimer ce fichier fait revenir Tresse aux emplacements habituels de
+Windows (AppData).
+
+Lancer : double-cliquer sur tresse-desktop.exe (WebView2 est déjà présent sur Windows 10 à jour et
+Windows 11).
+
+À savoir : pour que l'extension du navigateur trouve Tresse, l'application déclare son hôte
+(tresse-host.exe, dans ce dossier) dans le registre de l'utilisateur (HKCU) à chaque démarrage ; le
+réglage "Démarrer avec le système" écrit aussi dans le registre. Après avoir déplacé le dossier,
+relancer Tresse une fois.
+
+Les fichiers téléchargés vont dans Téléchargements\Tresse, comme avec l'installateur.
