@@ -27,26 +27,32 @@
 
 ## Pourquoi Tresse
 
-| | |
-|---|---|
-| **Plus vite** | Le fichier est découpé en morceaux téléchargés en parallèle, puis réassemblé. |
-| **Sans rien perdre** | Coupure, veille, redémarrage : le téléchargement reprend là où il s'était arrêté. |
-| **Vidéos et musique** | YouTube et des centaines de sites, de 360p à 4K, ou l'audio seul en MP3. |
-| **Depuis le navigateur** | Chrome, Edge, Brave et Firefox envoient leurs téléchargements à Tresse. |
+<table>
+  <tr>
+    <td width="50%"><b>Plus vite</b><br>Le fichier est découpé en morceaux téléchargés en parallèle, puis réassemblé.</td>
+    <td width="50%"><b>Sans rien perdre</b><br>Coupure, veille, redémarrage : le téléchargement reprend là où il s'était arrêté.</td>
+  </tr>
+  <tr>
+    <td><b>Vidéos et musique</b><br>YouTube et des centaines de sites, de 360p à 4K, ou l'audio seul en MP3.</td>
+    <td><b>Depuis le navigateur</b><br>Chrome, Edge, Brave et Firefox envoient leurs téléchargements à Tresse.</td>
+  </tr>
+</table>
 
 ## INSTALLATION
 
 **Windows 10 et 11** : dans PowerShell (installé pour vous seul, sans droits administrateur).
 
 ```powershell
-Invoke-WebRequest https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1/Tresse_0.1.1_x64-setup.exe -OutFile Tresse_0.1.1_x64-setup.exe
+$v = "https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1"
+Invoke-WebRequest "$v/Tresse_0.1.1_x64-setup.exe" -OutFile Tresse_0.1.1_x64-setup.exe
 .\Tresse_0.1.1_x64-setup.exe
 ```
 
 **Debian, Ubuntu, Linux Mint**
 
 ```sh
-curl -fLO https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1/Tresse_0.1.1_amd64.deb
+v=https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1
+curl -fLO $v/Tresse_0.1.1_amd64.deb
 sudo apt install ./Tresse_0.1.1_amd64.deb
 ```
 
@@ -56,7 +62,8 @@ sudo apt install ./Tresse_0.1.1_amd64.deb
 Fedora :
 
 ```sh
-curl -fLO https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1/Tresse-0.1.1-1.x86_64.rpm
+v=https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1
+curl -fLO $v/Tresse-0.1.1-1.x86_64.rpm
 sudo dnf install ./Tresse-0.1.1-1.x86_64.rpm
 ```
 
