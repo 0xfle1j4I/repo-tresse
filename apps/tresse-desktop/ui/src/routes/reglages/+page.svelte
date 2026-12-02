@@ -2,7 +2,7 @@
   // Réglages par onglets (UI-10) ; la version figure dans le titre de la fenêtre (windows.rs).
   // Brouillon local enregistré d'un coup : le backend valide et renvoie les réglages normalisés,
   // ou nomme le champ refusé (`fields`), que l'on montre dans son onglet.
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { api, toApiError } from '#lib/api/client.ts';
   import Button from '#lib/components/Button.svelte';
   import Icon from '#lib/components/Icon.svelte';
@@ -94,6 +94,21 @@
   let browsers = $state<InstalledBrowser[] | null>(null);
   let setup = $state<{ browser: InstalledBrowser; result: ExtensionSetup } | null>(null);
   let setupBusy = $state(false);
+  /** Chemin de l'extension dans le presse-papiers, à coller dans le sélecteur de fichiers. */
+  let pathCopied = $state(false);
+  /** Bloc des étapes : amené dans la vue, il apparaît sous la liste des navigateurs. */
+  let stepsBlock = $state<HTMLElement | null>(null);
+
+  /** Copie le chemin de l'extension : faux si le presse-papiers refuse (hors d'un clic, par exemple). */
+  async function copyPath(path: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(path);
+      pathCopied = true;
+    } catch {
+      pathCopied = false;
+    }
+    return pathCopied;
+  }
 
   /** Ajout de l'extension : ouvre la page d'extensions du navigateur et le dossier à y charger. */
   async function setupFor(item: InstalledBrowser): Promise<void> {
@@ -101,8 +116,15 @@
     void navigator.clipboard?.writeText(item.extensionsPage).catch(() => {});
     setupBusy = true;
     notice = null;
+    pathCopied = false;
     try {
-      setup = { browser: item, result: await api.setupExtension(item.id) };
+      const result = await api.setupExtension(item.id);
+      setup = { browser: item, result };
+      // Firefox et LibreWolf ouvrent eux-mêmes leur page : le presse-papiers sert au chemin du
+      // fichier, collé ensuite dans le sélecteur (Ctrl+L). Sans succès, le bouton "Copier" reste.
+      if (item.family !== 'chromium' && result.package) void copyPath(result.package);
+      await tick();
+      stepsBlock?.scrollIntoView({ block: 'nearest' });
       browsers = await api.listBrowsers().catch(() => browsers);
     } catch (error) {
       notice = toApiError(error).message;
@@ -114,7 +136,12 @@
   /** Étapes à suivre dans le navigateur, selon sa famille. */
   function steps(item: InstalledBrowser, result: ExtensionSetup): string[] {
     const page = result.extensionsPage;
-    const files = result.package ?? "l'extension (introuvable : réinstallez Tresse)";
+    const files = result.package ?? "l'extension (absente de cette installation de Tresse)";
+    // Sélecteur de fichiers : Ctrl+L ouvre la saisie d'un chemin (GTK, KDE), plus court que de
+    // descendre dans /usr/lib ou /usr/share.
+    const pick = result.package
+      ? 'Dans la fenêtre de choix, tapez Ctrl+L, collez le chemin ci-dessous (Ctrl+V) et validez par Entrée.'
+      : `Choisissez ${files}.`;
     switch (item.family) {
       case 'chromium':
         return [
@@ -127,13 +154,14 @@
       case 'firefox':
         return [
           `Dans la page ${page} qui vient de s'ouvrir, cliquez sur "Charger un module complémentaire temporaire...".`,
-          `Choisissez le fichier ${files}.`,
+          pick,
           'Firefox retire ce module à sa fermeture tant que l\'extension n\'est pas signée par Mozilla : recommencez après chaque redémarrage, ou utilisez LibreWolf, Chrome, Chromium ou Brave.',
         ];
       case 'libreWolf':
         return [
           'Dans about:config, mettez "xpinstall.signatures.required" à false.',
-          `Dans la page ${page}, menu de l'engrenage : "Installer un module depuis un fichier...", puis choisissez ${files}.`,
+          `Dans la page ${page}, menu de l'engrenage : "Installer un module depuis un fichier...".`,
+          pick,
           'Dans la fenêtre de l\'extension, autorisez Tresse sur tous les sites si elle le demande.',
         ];
     }
@@ -439,7 +467,7 @@
             </ul>
           {/if}
           {#if setup}
-            <div class="etapes" role="status">
+            <div class="etapes" role="status" bind:this={stepsBlock}>
               <p class="fort">
                 {setup.browser.name} :
                 {setup.result.pageOpened ? `la page ${setup.result.extensionsPage} vient de s'ouvrir.` : 'le navigateur vient de s\'ouvrir.'}
@@ -449,6 +477,15 @@
                   <li>{step}</li>
                 {/each}
               </ol>
+              {#if setup.result.package}
+                {@const path = setup.result.package}
+                <div class="chemin">
+                  <code>{path}</code>
+                  <Button variant="discret" icon={pathCopied ? 'coche' : 'dossier'} onclick={() => void copyPath(path)}>
+                    {pathCopied ? 'Chemin copié' : 'Copier le chemin'}
+                  </Button>
+                </div>
+              {/if}
             </div>
           {/if}
         </section>
@@ -677,6 +714,18 @@
     display: grid;
     gap: 4px;
     padding-left: 20px;
+  }
+  .chemin {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chemin code {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--font-mono);
+    user-select: all;
   }
   .erreur {
     display: flex;

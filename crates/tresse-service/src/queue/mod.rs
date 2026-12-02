@@ -455,6 +455,7 @@ impl<R: Runner> Queue<R> {
             Command::StartAll(reply) => answer(reply, Ok(self.start_all().await)),
             Command::PauseAll(reply) => answer(reply, Ok(self.pause_all().await)),
             Command::Remove(request, reply) => answer(reply, self.remove(&request).await),
+            Command::MissingFiles(reply) => self.missing_files(reply),
             Command::Confirm(request, reply) => self.confirm(request, reply).await,
             Command::CancelPending(IdRequest { id }, reply) => {
                 answer(reply, self.cancel_pending(&id).await);

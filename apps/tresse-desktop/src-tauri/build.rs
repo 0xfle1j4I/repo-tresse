@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "start_all",
     "pause_all",
     "remove_download",
+    "list_missing_files",
     "confirm_download",
     "cancel_pending",
     "move_download",

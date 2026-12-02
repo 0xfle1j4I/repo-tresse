@@ -10,7 +10,7 @@
 
 pkgname=tresse
 pkgver=0.1.1
-pkgrel=1
+pkgrel=2
 pkgdesc="Gestionnaire de téléchargements multi-connexions avec capture depuis le navigateur"
 arch=('x86_64')
 url="https://github.com/0xfle1j4I/repo-tresse"
@@ -29,6 +29,7 @@ prepare() {
   rustup toolchain install --profile minimal "$RUSTUP_TOOLCHAIN"
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
   (cd apps/tresse-desktop/ui && npm ci --ignore-scripts --no-audit --no-fund)
+  (cd extension && npm ci --ignore-scripts --no-audit --no-fund)
 }
 
 build() {
@@ -38,6 +39,12 @@ build() {
   export CARGO_NET_OFFLINE=true
   # Construit l'interface puis l'application et l'hôte natif (beforeBuildCommand de Tauri).
   (cd apps/tresse-desktop/ui && npm run tauri -- build --ci --no-bundle)
+  # Extension du navigateur (Réglages > Navigateur) ; sans zip, le .xpi de LibreWolf est fait par
+  # bsdtar (libarchive, présent avec pacman), fichiers à la racine de l'archive comme avec zip.
+  (cd extension && npm run build)
+  if [ ! -f extension/tresse-firefox.xpi ]; then
+    (cd extension/dist-firefox && bsdtar --format zip -cf ../tresse-firefox.xpi -- *)
+  fi
 }
 
 package() {
@@ -46,6 +53,13 @@ package() {
   install -Dm755 "$cible/tresse-desktop" "$pkgdir/usr/bin/tresse-desktop"
   # L'hôte de messagerie native vit à côté de l'application qui le déclare aux navigateurs.
   install -Dm755 "$cible/tresse-host" "$pkgdir/usr/bin/tresse-host"
+
+  # Cherchée par l'application dans <préfixe>/share/tresse-desktop/extension.
+  local extension="$pkgdir/usr/share/tresse-desktop/extension"
+  install -d "$extension"
+  cp -r --no-preserve=ownership extension/dist "$extension/chromium"
+  cp -r --no-preserve=ownership extension/dist-firefox "$extension/firefox"
+  install -Dm644 extension/tresse-firefox.xpi "$extension/tresse-firefox.xpi"
 
   sed -e 's/{{name}}/Tresse/' \
     -e 's/{{comment}}/Gestionnaire de téléchargements multi-connexions/' \

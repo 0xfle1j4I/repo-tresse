@@ -15,6 +15,7 @@
     "allow-start-all",
     "allow-pause-all",
     "allow-remove-download",
+    "allow-list-missing-files",
     "allow-open-file",
     "allow-open-folder",
     "allow-get-settings",

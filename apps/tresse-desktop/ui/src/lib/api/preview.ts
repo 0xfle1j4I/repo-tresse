@@ -309,6 +309,8 @@ const handlers: Record<string, Handler> = {
     return changed(d);
   },
   start_all: () => ({ affected: 0 }),
+  // Aperçu : le premier terminé passe pour supprimé hors de Tresse (filtre "Fichiers absents").
+  list_missing_files: () => ({ ids: [...items.values()].filter((d) => d.status === 'completed').slice(0, 1).map((d) => d.id) }),
   pause_all: () => ({ affected: 0 }),
   remove_download: (args) => {
     const id = request<{ id: string }>(args).id;

@@ -74,4 +74,17 @@ describe('DownloadsStore', () => {
     expect(counts.status).toEqual({ all: 4, active: 1, completed: 1, unfinished: 2 });
     expect(counts.category.archives).toBe(2);
   });
+
+  it('NEW-25 : filtre et compte les terminés dont le fichier a disparu', () => {
+    const store = new DownloadsStore();
+    store.apply({ type: 'resync', downloads: [snap('1', { status: 'completed' }), snap('2', { status: 'completed' }), snap('3')] });
+    // Un identifiant inconnu (retiré entre-temps) n'est pas compté.
+    store.setMissing(['2', '9']);
+    expect(store.counts().missing).toBe(1);
+    expect(store.list({ ...all, missing: true }).map((d) => d.id)).toEqual(['2']);
+    expect(store.list(all).map((d) => d.id)).toEqual(['3', '2', '1']);
+    store.apply({ type: 'downloadRemoved', id: '2' });
+    expect(store.counts().missing).toBe(0);
+    expect(store.missing().has('2')).toBe(false);
+  });
 });

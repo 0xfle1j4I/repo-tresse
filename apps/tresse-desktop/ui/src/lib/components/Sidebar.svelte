@@ -14,10 +14,11 @@
   {#each STATUS_FILTERS as filter (filter)}
     <button
       class="filtre"
-      aria-pressed={view.status === filter && view.category === null}
+      aria-pressed={view.status === filter && view.category === null && !view.missing}
       onclick={() => {
         view.status = filter;
         view.category = null;
+        view.missing = false;
       }}
     >
       <Icon name={statusIcons[filter] ?? 'tous'} />
@@ -25,6 +26,23 @@
       <span class="compte">{counts.status[filter]}</span>
     </button>
   {/each}
+  {#if counts.missing > 0 || view.missing}
+    <!-- Fichiers supprimés ou déplacés hors de Tresse : à retirer de la liste (NEW-25). -->
+    <button
+      class="filtre"
+      aria-pressed={view.missing === true}
+      title="Terminés dont le fichier a été supprimé ou déplacé hors de Tresse"
+      onclick={() => {
+        view.status = 'all';
+        view.category = null;
+        view.missing = true;
+      }}
+    >
+      <Icon name="alerte" />
+      <span class="nom">Fichiers absents</span>
+      <span class="compte">{counts.missing}</span>
+    </button>
+  {/if}
   <p class="libelle titre">Catégories</p>
   {#each CATEGORIES as category (category)}
     <button
@@ -32,6 +50,7 @@
       aria-pressed={view.category === category}
       onclick={() => {
         view.status = 'all';
+        view.missing = false;
         view.category = view.category === category ? null : category;
       }}
     >

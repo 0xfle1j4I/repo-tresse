@@ -227,6 +227,15 @@ pub struct Affected {
     pub affected: u32,
 }
 
+/// `listMissingFiles` : téléchargements terminés dont le fichier n'est plus sur le disque (supprimé
+/// ou déplacé hors de Tresse), pour les retirer de la liste.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct MissingFiles {
+    /// Téléchargements concernés.
+    pub ids: Vec<DownloadId>,
+}
+
 /// `updateSettings`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

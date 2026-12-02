@@ -6,11 +6,15 @@ export interface ListView {
   status: StatusFilter;
   category: Category | null;
   search: string;
+  /** Seulement les terminés dont le fichier a disparu du disque (NEW-25). */
+  missing?: boolean;
 }
 
 export interface Counts {
   status: Record<StatusFilter, number>;
   category: Record<Category, number>;
+  /** Terminés dont le fichier a disparu du disque. */
+  missing: number;
 }
 
 function newestFirst(a: DownloadSnapshot, b: DownloadSnapshot): number {
@@ -25,6 +29,8 @@ export class DownloadsStore {
   #pending = new Map<string, DownloadSnapshot>();
   #order: string[] = [];
   #revision = $state(0);
+  /** Terminés dont le fichier a disparu du disque (`listMissingFiles`, relu au retour dans la fenêtre). */
+  #missing = new Set<string>();
   /** Vrai après le premier `resync`. */
   ready = $state(false);
 
@@ -44,6 +50,7 @@ export class DownloadsStore {
         break;
       case 'downloadRemoved':
         this.#pending.delete(event.id);
+        this.#missing.delete(event.id);
         if (this.#listed.delete(event.id)) this.#order = this.#order.filter((id) => id !== event.id);
         break;
       case 'progress':
@@ -62,6 +69,18 @@ export class DownloadsStore {
     this.#revision += 1;
   }
 
+  /** Remplace la liste des fichiers disparus. */
+  setMissing(ids: readonly string[]): void {
+    this.#missing = new Set(ids);
+    this.#revision += 1;
+  }
+
+  /** Fichiers disparus (lecture seule). */
+  missing(): ReadonlySet<string> {
+    void this.#revision;
+    return this.#missing;
+  }
+
   get(id: string): DownloadSnapshot | undefined {
     void this.#revision;
     return this.#listed.get(id) ?? this.#pending.get(id);
@@ -75,6 +94,7 @@ export class DownloadsStore {
     for (const id of this.#order) {
       const d = this.#listed.get(id);
       if (!d) continue;
+      if (view.missing && !this.#missing.has(id)) continue;
       if (!matchesStatusFilter(d.status, view.status)) continue;
       if (view.category !== null && d.category !== view.category) continue;
       if (search !== '' && !d.displayName.toLowerCase().includes(search)) continue;
@@ -91,7 +111,9 @@ export class DownloadsStore {
       for (const f of STATUS_FILTERS) if (matchesStatusFilter(d.status, f)) status[f] += 1;
       category[d.category] += 1;
     }
-    return { status, category };
+    let missing = 0;
+    for (const id of this.#missing) if (this.#listed.has(id)) missing += 1;
+    return { status, category, missing };
   }
 
   /** Téléchargements actifs et vitesse totale (barre d'état). */

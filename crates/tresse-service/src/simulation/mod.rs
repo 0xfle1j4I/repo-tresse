@@ -17,9 +17,9 @@ use tresse_api::{
     API_VERSION, Affected, AnalysisScope, ApiError, AppInfo, BackendEvent, BackendMode,
     BrowserStatus, CaptureSource, Category, Compatibility, ConfirmRequest, DownloadId,
     DownloadKind, DownloadSnapshot, DownloadStatus, ErrorCode, IdRequest, LinkItem, ListPage,
-    MediaInfo, MediaQuality, MoveRequest, Platform, PlaylistEntry, PlaylistInfo, QualityChoice,
-    RemoveRequest, Settings, SimulatedRequest, StartMode, Subtitles, ThemePreference, ToolState,
-    ToolStatus, ToolsStatus,
+    MediaInfo, MediaQuality, MissingFiles, MoveRequest, Platform, PlaylistEntry, PlaylistInfo,
+    QualityChoice, RemoveRequest, Settings, SimulatedRequest, StartMode, Subtitles,
+    ThemePreference, ToolState, ToolStatus, ToolsStatus,
 };
 
 use crate::handle::{CaptureRequest, Command, Reply, ServiceHandle, Subscription};
@@ -268,6 +268,8 @@ impl Simulation {
             Command::StartAll(reply) => answer(reply, Ok(self.change_all(SimDownload::restart))),
             Command::PauseAll(reply) => answer(reply, Ok(self.change_all(SimDownload::pause))),
             Command::Remove(request, reply) => answer(reply, self.remove(&request)),
+            // Rien n'est écrit sur le disque en simulation : aucun fichier ne peut disparaître.
+            Command::MissingFiles(reply) => answer(reply, Ok(MissingFiles { ids: Vec::new() })),
             Command::Confirm(request, reply) => answer(reply, self.confirm(&request)),
             Command::CancelPending(IdRequest { id }, reply) => {
                 answer(reply, self.cancel_pending(&id));

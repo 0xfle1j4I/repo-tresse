@@ -304,6 +304,34 @@ impl<R: Runner> Queue<R> {
             .await
     }
 
+    /// Terminés dont le fichier n'est plus sur le disque (NEW-25), vérifiés hors de l'acteur : une
+    /// longue liste ou un disque lent ne bloque pas la file. Un fichier dont la présence ne peut pas
+    /// être vérifiée (droits) compte comme présent : rien n'est proposé au retrait par erreur.
+    pub(super) fn missing_files(&self, reply: Reply<api::MissingFiles>) {
+        let finished: Vec<(DownloadId, PathBuf)> = self
+            .entries
+            .iter()
+            .filter(|entry| {
+                !entry.pending && !entry.moving && entry.record.state == DownloadState::Completed
+            })
+            .filter_map(|entry| {
+                let name = entry.record.file_name.as_ref()?;
+                Some((
+                    entry.record.id,
+                    entry.record.save_dir.as_path().join(name.as_str()),
+                ))
+            })
+            .collect();
+        tokio::task::spawn_blocking(move || {
+            let ids = finished
+                .into_iter()
+                .filter(|(_, path)| matches!(path.try_exists(), Ok(false)))
+                .map(|(id, _)| id_to_api(id))
+                .collect();
+            answer(reply, Ok(api::MissingFiles { ids }));
+        });
+    }
+
     /// Capture annulée : rien de ce qui a été reçu n'est gardé (REL-09).
     pub(super) async fn cancel_pending(&mut self, id: &api::DownloadId) -> Result<(), ApiError> {
         let index = self.find_api(id)?;

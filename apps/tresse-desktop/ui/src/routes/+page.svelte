@@ -1,6 +1,7 @@
 <script lang="ts">
   // Fenêtre principale : barre d'outils, filtres, liste, barre d'état (parité IDM-REA, UI-05 à UI-11).
   import { onMount } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
   import { api, toApiError } from '#lib/api/client.ts';
   import BorromeanRings from '#lib/components/BorromeanRings.svelte';
   import Button from '#lib/components/Button.svelte';
@@ -18,8 +19,10 @@
   /** Lien copié proposé par le backend (UI-07). */
   type CopiedLink = Extract<BackendEvent, { type: 'clipboardLink' }>;
 
-  let view = $state<ListView>({ status: 'all', category: null, search: '' });
-  let selected = $state<string | null>(null);
+  let view = $state<ListView>({ status: 'all', category: null, search: '', missing: false });
+  /** Lignes choisies (cases, Ctrl/Maj+clic) ; les actions de la barre portent sur elles. */
+  const selection = new SvelteSet<string>();
+  let focused = $state<string | null>(null);
   let now = $state(Date.now());
   let notice = $state<string | null>(null);
   let browser = $state<BrowserStatus | null>(null);
@@ -44,7 +47,7 @@
   let searchField: HTMLInputElement | undefined = $state();
 
   let removeOpen = $state(false);
-  let removeTarget = $state<DownloadSnapshot | null>(null);
+  let removeTargets = $state<DownloadSnapshot[]>([]);
   let removeFile = $state(false);
   let execOpen = $state(false);
   let execTarget = $state<DownloadSnapshot | null>(null);
@@ -52,9 +55,25 @@
   const items = $derived(downloads.list(view));
   const counts = $derived(downloads.counts());
   const summary = $derived(downloads.summary());
-  const current = $derived(selected === null ? undefined : downloads.get(selected));
-  const canStart = $derived(current !== undefined && ['paused', 'failed', 'retrying'].includes(current.status));
-  const canPause = $derived(current !== undefined && ['queued', 'connecting', 'downloading', 'retrying'].includes(current.status));
+  const missing = $derived(downloads.missing());
+  const current = $derived(focused === null ? undefined : downloads.get(focused));
+  /** Lignes choisies, dans l'ordre de la liste. */
+  const chosen = $derived(items.filter((d) => selection.has(d.id)));
+  const startable = (d: DownloadSnapshot): boolean => ['paused', 'failed', 'retrying'].includes(d.status);
+  const pausable = (d: DownloadSnapshot): boolean => ['queued', 'connecting', 'downloading', 'retrying'].includes(d.status);
+  const canStart = $derived(chosen.some(startable));
+  const canPause = $derived(chosen.some(pausable));
+  /** Compteur affiché dans un bouton quand l'action porte sur plusieurs lignes. */
+  const many = (n: number): string => (n > 1 ? ` (${n})` : '');
+  /** Fichiers terminés encore sur le disque parmi ceux à retirer (case "Supprimer aussi"). */
+  const removableFiles = $derived(removeTargets.filter((d) => d.status === 'completed' && !missing.has(d.id)).length);
+
+  // Une ligne qui quitte la liste (retirée, filtre changé) quitte aussi la sélection.
+  $effect(() => {
+    const shown = new Set(items.map((d) => d.id));
+    for (const id of [...selection]) if (!shown.has(id)) selection.delete(id);
+    if (focused !== null && !shown.has(focused)) focused = null;
+  });
   const simulation = $derived(app.info?.mode === 'simulation');
   const limit = $derived(app.settings?.speedLimitBytesPerSecond);
 
@@ -71,6 +90,13 @@
       if (event.type === 'clipboardLink') copied = event;
     });
     browser = await api.browserStatus().catch(() => null);
+    await refreshMissing();
+  }
+
+  /** Relit les fichiers terminés disparus du disque (au démarrage et au retour dans la fenêtre). */
+  async function refreshMissing(): Promise<void> {
+    const found = await api.missingFiles().catch(() => null);
+    if (found) downloads.setMissing(found.ids);
   }
 
   /** Nom court d'un lien copié : nom du fichier, sinon hôte. */
@@ -112,23 +138,48 @@
     }
   }
 
-  function toggle(download: DownloadSnapshot): void {
-    if (['queued', 'connecting', 'downloading', 'retrying'].includes(download.status)) void run(() => api.pause(download.id));
-    else if (['paused', 'failed'].includes(download.status)) void run(() => api.start(download.id));
+  /** Applique `action` à chaque ligne, l'une après l'autre ; un échec n'arrête pas les suivantes. */
+  async function each(targets: DownloadSnapshot[], action: (download: DownloadSnapshot) => Promise<unknown>): Promise<void> {
+    notice = null;
+    let failed = 0;
+    let first = '';
+    for (const download of targets) {
+      try {
+        await action(download);
+      } catch (error) {
+        failed += 1;
+        first ||= toApiError(error).message;
+      }
+    }
+    if (failed > 0) notice = targets.length > 1 ? `${failed} sur ${targets.length} non traités : ${first}` : first;
   }
 
-  function askRemove(download: DownloadSnapshot): void {
-    removeTarget = download;
+  function startChosen(): void {
+    void each(chosen.filter(startable), (d) => api.start(d.id));
+  }
+
+  function pauseChosen(): void {
+    void each(chosen.filter(pausable), (d) => api.pause(d.id));
+  }
+
+  /** Espace : met en pause ce qui avance, sinon reprend ce qui est arrêté. */
+  function toggleChosen(): void {
+    if (canPause) pauseChosen();
+    else if (canStart) startChosen();
+  }
+
+  function askRemove(): void {
+    if (chosen.length === 0) return;
+    removeTargets = chosen;
     removeFile = false;
     removeOpen = true;
   }
 
   function confirmRemove(): void {
-    const target = removeTarget;
+    const targets = removeTargets;
+    const files = removeFile ? 'deleteCompleted' : 'keep';
     removeOpen = false;
-    if (!target) return;
-    if (selected === target.id) selected = null;
-    void run(() => api.remove({ id: target.id, files: removeFile ? 'deleteCompleted' : 'keep' }));
+    void each(targets, (d) => api.remove({ id: d.id, files }));
   }
 
   function confirmExec(): void {
@@ -162,16 +213,16 @@
   }
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} onfocus={() => void refreshMissing()} />
 <svelte:head><title>Tresse</title></svelte:head>
 
 <div class="principale">
   <header class="outils">
     <h1 class="marque"><Logo size={22} /><span>Tresse</span></h1>
     <Button variant="principal" icon="ajouter" title="Ajouter des adresses (Ctrl+N)" onclick={() => run(() => api.openWindow({ kind: 'ajouter' }))}>Ajouter</Button>
-    <Button icon="reprendre" disabled={!canStart} onclick={() => current && run(() => api.start(current.id))}>Reprendre</Button>
-    <Button icon="pause" disabled={!canPause} onclick={() => current && run(() => api.pause(current.id))}>Pause</Button>
-    <Button icon="retirer" disabled={!current} onclick={() => current && askRemove(current)}>Retirer</Button>
+    <Button icon="reprendre" disabled={!canStart} onclick={startChosen}>Reprendre{many(chosen.filter(startable).length)}</Button>
+    <Button icon="pause" disabled={!canPause} onclick={pauseChosen}>Pause{many(chosen.filter(pausable).length)}</Button>
+    <Button icon="retirer" disabled={chosen.length === 0} title="Retirer de la liste (Suppr)" onclick={askRemove}>Retirer{many(chosen.length)}</Button>
     <span class="separateur" aria-hidden="true"></span>
     <Button variant="discret" icon="reprendre" title="Tout reprendre" onclick={() => run(() => api.startAll())}>Tout</Button>
     <Button variant="discret" icon="pause" title="Tout mettre en pause" onclick={() => run(() => api.pauseAll())}>Tout</Button>
@@ -241,7 +292,9 @@
           <span class="visuellement-cache">Rechercher</span>
           <input bind:this={searchField} bind:value={view.search} type="search" placeholder="Rechercher (Ctrl+F)" />
         </label>
-        <span class="compte">{items.length} {items.length > 1 ? 'éléments' : 'élément'}</span>
+        <span class="compte">
+          {#if chosen.length > 1}{chosen.length} sélectionnés sur {items.length}{:else}{items.length} {items.length > 1 ? 'éléments' : 'élément'}{/if}
+        </span>
       </div>
       {#if downloads.ready && items.length === 0}
         <div class="vide">
@@ -255,7 +308,7 @@
           {/if}
         </div>
       {:else}
-        <DownloadTable {items} bind:selected {now} onopen={open} onremove={askRemove} ontoggle={toggle} />
+        <DownloadTable {items} {selection} bind:focused {missing} {now} onopen={open} onremove={askRemove} ontoggle={toggleChosen} />
       {/if}
     </main>
   </div>
@@ -269,11 +322,19 @@
   </footer>
 </div>
 
-<Dialog bind:open={removeOpen} title="Retirer ce téléchargement ?">
-  <p class="nom-fichier">{removeTarget?.displayName}</p>
-  <p>Le fichier partiel est toujours supprimé.</p>
-  {#if removeTarget?.status === 'completed'}
-    <label class="case"><input type="checkbox" bind:checked={removeFile} /> Supprimer aussi le fichier terminé du disque</label>
+<Dialog bind:open={removeOpen} title={removeTargets.length > 1 ? `Retirer ${removeTargets.length} téléchargements ?` : 'Retirer ce téléchargement ?'}>
+  {#each removeTargets.slice(0, 3) as target (target.id)}
+    <p class="nom-fichier">{target.displayName}</p>
+  {/each}
+  {#if removeTargets.length > 3}
+    <p>et {removeTargets.length - 3} autres.</p>
+  {/if}
+  <p>Les fichiers partiels sont toujours supprimés.</p>
+  {#if removableFiles > 0}
+    <label class="case">
+      <input type="checkbox" bind:checked={removeFile} />
+      {removableFiles > 1 ? `Supprimer aussi les ${removableFiles} fichiers terminés du disque` : 'Supprimer aussi le fichier terminé du disque'}
+    </label>
   {/if}
   {#snippet actions()}
     <Button onclick={() => (removeOpen = false)}>Annuler</Button>

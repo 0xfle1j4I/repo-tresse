@@ -4,6 +4,7 @@ export { API_VERSION } from './types/generated/apiVersion';
 export type { AddMediaRequest } from './types/generated/AddMediaRequest';
 export type { AddRequest } from './types/generated/AddRequest';
 export type { Affected } from './types/generated/Affected';
+export type { MissingFiles } from './types/generated/MissingFiles';
 export type { AnalysisScope } from './types/generated/AnalysisScope';
 export type { AnalyzeRequest } from './types/generated/AnalyzeRequest';
 export type { ApiError } from './types/generated/ApiError';

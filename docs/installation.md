@@ -122,8 +122,12 @@ le gestionnaire de fichiers et affiche les étapes. Vérifié le 2026-12-01 dans
 Firefox 160, Chromium et Brave : "Relié à Tresse" dans les trois. L'extension n'étant pas publiée
 dans les boutiques (Chrome Web Store, Mozilla), le navigateur demande le mode développeur (Chromium)
 ou un module temporaire (Firefox) ; la publication la rendrait installable en un clic, comme IDM.
-Les paquets (`.deb`, `.rpm`, installateur et archive portable Windows) livrent l'extension avec
-l'application (`/usr/lib/Tresse/extension` sous Linux) : rien à construire.
+Le chemin du fichier (ou du dossier) est copié, ou copiable par un bouton : dans le sélecteur de
+fichiers du navigateur, Ctrl+L puis Ctrl+V et Entrée évitent de descendre dans `/usr`.
+Les paquets livrent l'extension avec l'application : `.deb` et `.rpm` dans
+`/usr/lib/Tresse/extension`, paquet Arch dans `/usr/share/tresse-desktop/extension` (depuis
+`pkgrel=2` : avant, l'extension manquait), installateur et archive portable Windows à côté du
+programme. Rien à construire.
 
 L'extension confie à Tresse les fichiers que le navigateur s'apprête à télécharger (une fenêtre demande
 confirmation, le transfert commence déjà), ajoute le bouton "Télécharger cette vidéo" sur les lecteurs

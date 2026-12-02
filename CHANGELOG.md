@@ -5,6 +5,23 @@ l'utilisateur ou pour le contrat backend / frontend.
 
 ## Non publié
 
+### Corrigé
+- Paquet Arch (Arch, Garuda, Manjaro, Omarchy) : l'extension du navigateur est construite et livrée
+  (`/usr/share/tresse-desktop/extension`, `pkgrel=2`) ; avant, Réglages > Navigateur ne trouvait
+  aucun fichier à charger.
+
+### Ajouté
+- Sélection multiple dans la liste : cases à cocher (et "tout sélectionner" dans l'en-tête),
+  Ctrl+clic, Maj+clic, Ctrl+A, Maj+flèches, Échap ; Reprendre, Pause, Retirer, Suppr et Espace
+  agissent sur toute la sélection.
+- Filtre "Fichiers absents" : les téléchargements terminés dont le fichier a été supprimé ou
+  déplacé hors de Tresse, à retirer de la liste en une fois (commande `listMissingFiles`).
+
+### Modifié
+- Réglages > Navigateur : le chemin de l'extension est affiché, copié pour Firefox et LibreWolf (ou
+  copiable par un bouton) ; les étapes indiquent Ctrl+L, Ctrl+V, Entrée dans le sélecteur de
+  fichiers au lieu de chercher le fichier dans `/usr`.
+
 ## 0.1.1 - 2026-12-02 (version d'essai)
 
 ### Modifié

@@ -21,6 +21,8 @@
 
 <style>
   dialog {
+    /* Centrée : la remise à zéro globale (* { margin: 0 }) annule le margin: auto du navigateur. */
+    margin: auto;
     width: min(460px, calc(100vw - 32px));
     padding: 20px;
     border: 1px solid var(--bordure-controle);

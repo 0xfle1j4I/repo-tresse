@@ -4,10 +4,16 @@
   import { STATUS_LABELS, statusTone } from '#lib/labels.ts';
   import type { DownloadSnapshot } from '#lib/types.ts';
 
-  let { download, now = Date.now() }: { download: DownloadSnapshot; now?: number } = $props();
+  let {
+    download,
+    now = Date.now(),
+    missing = false,
+  }: { download: DownloadSnapshot; now?: number; missing?: boolean } = $props();
 
-  const tone = $derived(statusTone(download.status));
+  // Fichier terminé supprimé ou déplacé hors de Tresse (NEW-25).
+  const tone = $derived(missing ? 'attente' : statusTone(download.status));
   const text = $derived.by(() => {
+    if (missing) return 'Fichier absent';
     if (download.status === 'retrying') return `${STATUS_LABELS.retrying} ${formatCountdown(download.retryAt, now)}`.trim();
     if (download.status === 'failed' && download.failure) return `Échec : ${download.failure.message.split(':')[0]?.toLowerCase() ?? ''}`.trim();
     if (download.status === 'downloading' && download.statusDetail) return download.statusDetail;
@@ -15,7 +21,7 @@
   });
 </script>
 
-<span class="etat {tone}" title={download.failure?.message ?? text}><i></i><span class="texte">{text}</span></span>
+<span class="etat {tone}" title={missing ? 'Fichier supprimé ou déplacé hors de Tresse' : (download.failure?.message ?? text)}><i></i><span class="texte">{text}</span></span>
 
 <style>
   .etat {

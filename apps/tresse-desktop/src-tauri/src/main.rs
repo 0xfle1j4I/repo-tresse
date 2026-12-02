@@ -87,6 +87,7 @@ fn main() {
             commands::start_all,
             commands::pause_all,
             commands::remove_download,
+            commands::list_missing_files,
             commands::confirm_download,
             commands::cancel_pending,
             commands::move_download,

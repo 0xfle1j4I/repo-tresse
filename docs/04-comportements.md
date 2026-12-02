@@ -192,6 +192,7 @@ Issus de l'analyse d'IDM-REA (2026-11-30) et de la recherche (`01-recherche.md`)
 | NEW-22 | Toute requête de l'extension qui démarre un téléchargement affiche une fenêtre de confirmation (le transfert peut commencer avant, comme IDM) | conservé d'IDM-REA, rendu explicite | FAIT |
 | NEW-23 | Toutes les annulations libèrent connexions, fichiers et processus en moins de 5 secondes | ADR-0005 | FAIT |
 | NEW-24 | Les connexions d'un téléchargement segmenté sont de vraies connexions TCP distinctes (HTTP/1.1) | ADR-0004 | FAIT |
+| NEW-25 | Un fichier terminé supprimé ou déplacé hors de Tresse est repéré ("Fichiers absents") ; la liste se sélectionne en entier ou en partie (cases, Ctrl/Maj+clic, Ctrl+A) pour reprendre, mettre en pause ou retirer d'un coup | demande du propriétaire (2026-12-02) | FAIT |
 
 ## 10. Reportés (hors v1)
 

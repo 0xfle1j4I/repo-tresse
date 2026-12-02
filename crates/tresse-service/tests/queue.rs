@@ -9,7 +9,7 @@ mod queue {
     use bytes::Bytes;
     use tresse_api::{
         AddRequest, BackendMode, DownloadSnapshot, DownloadStatus, FailureKind, IdRequest,
-        StartMode,
+        RemoveFiles, RemoveRequest, StartMode,
     };
     use tresse_service::ServiceHandle;
     use tresse_service::queue::{Config, start};
@@ -80,6 +80,38 @@ mod queue {
         let failure = failed.failure.unwrap();
         assert_eq!(failure.kind, FailureKind::NotFound);
         assert!(failure.message.contains("404"), "{}", failure.message);
+
+        service.shutdown().await.unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn new_25_a_finished_file_deleted_outside_tresse_is_spotted() {
+        let server = FakeServer::start().await.unwrap();
+        server.serve("/a.zip", FileSpec::new(Bytes::from(vec![1_u8; 64 * 1024])));
+        server.serve("/b.zip", FileSpec::new(Bytes::from(vec![2_u8; 64 * 1024])));
+        let dir = tempfile::tempdir().unwrap();
+        let service = launch(dir.path());
+        let kept = settled(&service, &add(&service, server.url("/a.zip")).await.id).await;
+        let gone = settled(&service, &add(&service, server.url("/b.zip")).await.id).await;
+        assert_eq!(service.missing_files().await.unwrap().ids, Vec::new());
+
+        // Supprimé à la main dans le gestionnaire de fichiers : repéré, l'autre non.
+        std::fs::remove_file(Path::new(&gone.save_dir).join("b.zip")).unwrap();
+        assert_eq!(
+            service.missing_files().await.unwrap().ids,
+            vec![gone.id.clone()]
+        );
+
+        // Retiré de la liste : plus rien à signaler, le fichier gardé est intact.
+        service
+            .remove(RemoveRequest {
+                id: gone.id,
+                files: RemoveFiles::Keep,
+            })
+            .await
+            .unwrap();
+        assert_eq!(service.missing_files().await.unwrap().ids, Vec::new());
+        assert!(Path::new(&kept.save_dir).join("a.zip").is_file());
 
         service.shutdown().await.unwrap();
     }

@@ -56,6 +56,7 @@ Statut : v0 (brouillon), à relire ensemble. Les types sont dans la crate `tress
 | `startDownload` / `pauseDownload` | `{ id }` | `DownloadSnapshot` | 3 |
 | `startAll` / `pauseAll` | - | `{ affected }` | 3 |
 | `removeDownload` | `{ id, files: "keep" \| "deleteCompleted" }` | `{}` | 3 |
+| `listMissingFiles` | - | `{ ids }` : terminés dont le fichier n'est plus sur le disque (supprimé ou déplacé hors de Tresse) ; un fichier invérifiable (droits) compte comme présent (NEW-25, ajouté le 2026-12-02, compatible) | 9 |
 | `confirmDownload` | `{ id, saveDir?, fileName? }` (téléchargement capturé en attente) | `DownloadSnapshot` | 3 |
 | `cancelPending` | `{ id }` | `{}` (fichiers partiels supprimés) | 3 |
 | `moveDownload` | `{ id, saveDir, fileName? }` | `DownloadSnapshot` | 3 |

@@ -4,8 +4,8 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 use tresse_api::{
     AddMediaRequest, AddRequest, Affected, AnalyzeRequest, ApiError, AppInfo, BackendEvent,
     BrowserStatus, ClassifyRequest, ClassifyResult, ConfirmRequest, DownloadSnapshot, ErrorCode,
-    IdRequest, ListPage, ListRequest, MediaInfo, MoveRequest, RemoveRequest, Settings,
-    SimulateRequest, ToolsStatus, UpdateSettingsRequest,
+    IdRequest, ListPage, ListRequest, MediaInfo, MissingFiles, MoveRequest, RemoveRequest,
+    Settings, SimulateRequest, ToolsStatus, UpdateSettingsRequest,
 };
 
 /// Réponse attendue par le demandeur.
@@ -28,6 +28,7 @@ pub(crate) enum Command {
     StartAll(Reply<Affected>),
     PauseAll(Reply<Affected>),
     Remove(RemoveRequest, Reply<()>),
+    MissingFiles(Reply<MissingFiles>),
     Confirm(ConfirmRequest, Reply<DownloadSnapshot>),
     CancelPending(IdRequest, Reply<()>),
     Move(MoveRequest, Reply<DownloadSnapshot>),
@@ -172,6 +173,11 @@ impl ServiceHandle {
     /// `removeDownload`
     pub async fn remove(&self, request: RemoveRequest) -> Result<(), ApiError> {
         self.call(|r| Command::Remove(request, r)).await
+    }
+
+    /// `listMissingFiles` (NEW-25)
+    pub async fn missing_files(&self) -> Result<MissingFiles, ApiError> {
+        self.call(Command::MissingFiles).await
     }
 
     /// `confirmDownload`

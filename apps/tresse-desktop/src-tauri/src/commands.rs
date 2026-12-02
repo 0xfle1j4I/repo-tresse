@@ -16,9 +16,9 @@ use tokio::sync::broadcast::error::RecvError;
 use tresse_api::{
     AddMediaRequest, AddRequest, Affected, AnalyzeRequest, ApiError, AppInfo, BackendEvent,
     BackendMode, BrowserStatus, ClassifyRequest, ClassifyResult, ConfirmRequest, DownloadSnapshot,
-    ErrorCode, IdRequest, ListPage, ListRequest, MediaInfo, MoveRequest, OpenConfirmation,
-    OpenFileRequest, OpenFolderRequest, OpenWindowRequest, RemoveRequest, Settings,
-    SimulateRequest, ToolsStatus, UpdateSettingsRequest, WindowKind, WindowPayload,
+    ErrorCode, IdRequest, ListPage, ListRequest, MediaInfo, MissingFiles, MoveRequest,
+    OpenConfirmation, OpenFileRequest, OpenFolderRequest, OpenWindowRequest, RemoveRequest,
+    Settings, SimulateRequest, ToolsStatus, UpdateSettingsRequest, WindowKind, WindowPayload,
 };
 use tresse_service::ServiceHandle;
 
@@ -111,6 +111,11 @@ pub async fn remove_download(
     request: RemoveRequest,
 ) -> Answer<()> {
     service.remove(request).await
+}
+
+#[tauri::command]
+pub async fn list_missing_files(service: State<'_, ServiceHandle>) -> Answer<MissingFiles> {
+    service.missing_files().await
 }
 
 #[tauri::command]
