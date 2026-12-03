@@ -24,7 +24,7 @@ Faits vérifiés le 2026-11-30 :
   WebView2 sous Windows, WebKitGTK 4.1 sous Linux.
 - SvelteKit + Svelte 5, `adapter-static`, SPA, TypeScript `strict`, Tailwind 4 avec rayons à zéro
   (angles nets, préférence du propriétaire) et jetons de couleur issus de l'identité.
-- Polices embarquées dans l'application (Inter, JetBrains Mono, licence OFL) : aucune ressource distante.
+- Polices embarquées dans l'application (Inter, JetBrains Mono, Monoton pour le nom, licence OFL) : aucune ressource distante.
 - Une capacité par fenêtre, permissions minimales, aucune URL distante dans les capacités, CSP stricte,
   `freezePrototype` activé, commandes restreintes par fenêtre (`AppManifest::commands` dans `build.rs`).
 - Progression transmise par `tauri::ipc::Channel` (conçu pour des flux ordonnés et rapides), à 10 Hz

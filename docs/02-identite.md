@@ -136,6 +136,9 @@ des jetons et les contrastes mesurés. Exemples mesurés (WCAG) :
   très lisible en petite taille, chiffres tabulaires (`font-variant-numeric: tabular-nums`) pour que
   vitesses, tailles et durées ne "dansent" pas.
 - **JetBrains Mono** (OFL) pour les adresses, empreintes, journaux et noms de fichiers techniques.
+- **Monoton** (OFL) pour le seul nom "Tresse" : lettres tracées en brins parallèles (une tresse, des
+  connexions multiples), choisie le 2026-12-03 après une recherche sur Pinterest (polices "multiline").
+  Jamais sous 16 px ni pour un texte courant.
 - Polices embarquées dans l'application (aucune requête vers Google Fonts, CSP stricte).
 - Échelle : 12 px (libellés), 13 px (tableau dense), 14 px (texte), 16 px (titres de section), 20 px
   (titres de fenêtre), 28 px (À propos). Graisses : 400, 500, 600, 800 (nom de l'application).

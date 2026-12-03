@@ -10,6 +10,8 @@
 # Installé dans ~/.local/bin (programme) et ~/.local/share (raccourci, icônes). Seules les
 # bibliothèques système manquantes demandent sudo, après confirmation. Les paquets tout faits
 # (.deb, .rpm, installateur Windows) sont décrits dans docs/installation.md.
+# Relancé sur une installation existante : mise à jour sur place (Tresse ouvert : fermé après
+# confirmation, puis relancé) ; réglages, liste et fichiers téléchargés ne sont jamais touchés.
 set -euo pipefail
 
 RACINE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -165,6 +167,69 @@ preparer() {
   (cd "$RACINE/extension" && npm ci --ignore-scripts --no-audit --no-fund)
 }
 
+# Instances de Tresse de cet utilisateur, quelle que soit l'installation (la base est commune).
+instances() { pgrep -u "$(id -u)" -x "$NOM" || true; }
+
+# Ferme Tresse avant de remplacer ou retirer ses fichiers : sinon l'ancienne version reste ouverte
+# et un clic sur le raccourci la ramène au premier plan au lieu de lancer la nouvelle (instance
+# unique). Vrai (0) si Tresse était ouvert. La progression est enregistrée au fil de l'eau : un
+# arrêt (SIGTERM) ne perd rien de ce qui est déjà sur le disque.
+fermer_tresse() {
+  local pids reponse attente
+  pids="$(instances)"
+  [ -n "$pids" ] || return 1
+  info "Tresse est ouvert : il doit être fermé pour être $1."
+  if [ "$OUI" = oui ]; then
+    reponse=o
+  elif [ -t 0 ]; then
+    read -r -p "[?] Le fermer maintenant (la progression des téléchargements est enregistrée) ? [O/n] " reponse || reponse=n
+  else
+    echec "Pas de terminal pour confirmer : quittez Tresse (zone de notification > Quitter Tresse), puis relancez ce script."
+  fi
+  case "$reponse" in
+  "" | o | O | oui | y | yes) ;;
+  *) echec "Rien n'a été modifié : quittez Tresse, puis relancez ce script." ;;
+  esac
+  # shellcheck disable=SC2086 # une instance par ligne
+  kill -TERM $pids 2>/dev/null || true
+  for attente in $(seq 1 20); do
+    if [ -z "$(instances)" ]; then
+      ok "Tresse est fermé."
+      return 0
+    fi
+    sleep 0.5
+  done
+  echec "Tresse ne s'est pas fermé en $((attente / 2)) secondes : quittez-le, puis relancez ce script."
+}
+
+# Autre installation dans /usr (paquet .deb, .rpm ou Arch) : deux Tresse coexisteraient et le menu
+# des applications lancerait celui de ~/.local, même plus ancien. Signalé seulement.
+autre_installation() {
+  local chemin paquet retrait
+  for chemin in "/usr/bin/$NOM" "/usr/local/bin/$NOM"; do
+    [ -e "$chemin" ] || continue
+    [ "$chemin" -ef "$BIN_DIR/$NOM" ] && continue
+    paquet=""
+    if command -v pacman >/dev/null 2>&1; then
+      paquet="$(pacman -Qqo "$chemin" 2>/dev/null)" || paquet=""
+    elif command -v dpkg >/dev/null 2>&1; then
+      paquet="$(dpkg -S "$chemin" 2>/dev/null | cut -d: -f1)" || paquet=""
+    elif command -v rpm >/dev/null 2>&1; then
+      paquet="$(rpm -qf --qf '%{NAME}' "$chemin" 2>/dev/null)" || paquet=""
+    fi
+    case "$(famille)-$paquet" in
+    *-) retrait="supprimer $chemin" ;;
+    arch-*) retrait="sudo pacman -R $paquet" ;;
+    debian-*) retrait="sudo apt remove $paquet" ;;
+    fedora-*) retrait="sudo dnf remove $paquet" ;;
+    *) retrait="retirer le paquet $paquet" ;;
+    esac
+    alerte "Tresse est aussi installé dans $chemin${paquet:+ (paquet \"$paquet\")}."
+    alerte "Le menu des applications lancera celui de $BIN_DIR. Gardez-en un seul : $retrait,"
+    alerte "ou ./scripts/installer.sh --desinstaller pour garder le paquet."
+  done
+}
+
 dossier_cible() {
   (cd "$RACINE" && cargo metadata --format-version 1 --no-deps) |
     sed -n 's/.*"target_directory":"\([^"]*\)".*/\1/p'
@@ -200,7 +265,17 @@ installer() {
   binaire="$cible/release/$NOM"
   [ -x "$binaire" ] || echec "Programme introuvable après la construction : $binaire"
   [ -x "$cible/release/tresse-host" ] || echec "Hôte du navigateur introuvable : $cible/release/tresse-host"
+  info "Construction de l'extension du navigateur..."
+  (cd "$RACINE/extension" && npm run build >/dev/null)
 
+  if [ -e "$BIN_DIR/$NOM" ]; then
+    info "Installation existante : mise à jour (réglages, liste et fichiers téléchargés conservés)."
+  fi
+  # Construit d'abord, fermé ensuite : Tresse reste disponible pendant la construction.
+  local relancer=non
+  if fermer_tresse "mis à jour"; then
+    relancer=oui
+  fi
   install -Dm755 "$binaire" "$BIN_DIR/$NOM"
   # Hôte de messagerie native, à côté de l'application qui le déclare aux navigateurs.
   install -Dm755 "$cible/release/tresse-host" "$BIN_DIR/tresse-host"
@@ -213,8 +288,6 @@ installer() {
     install -Dm644 "$source" "$DATA_DIR/icons/hicolor/$taille/apps/$NOM.png"
   done
   # Extension du navigateur, que Réglages > Navigateur montre à charger (Chromium, Firefox, LibreWolf).
-  info "Construction de l'extension du navigateur..."
-  (cd "$RACINE/extension" && npm run build >/dev/null)
   rm -rf "$DATA_DIR/tresse-desktop/extension"
   mkdir -p "$DATA_DIR/tresse-desktop/extension"
   cp -R "$RACINE/extension/dist" "$DATA_DIR/tresse-desktop/extension/chromium"
@@ -236,10 +309,15 @@ installer() {
   *) info "Pour le lancer depuis un terminal, ajoutez $BIN_DIR à PATH (le raccourci du menu fonctionne déjà)." ;;
   esac
   info "Pour le retirer : ./scripts/installer.sh --desinstaller"
+  autre_installation
+  if [ "$relancer" = oui ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    setsid -f "$BIN_DIR/$NOM" </dev/null >/dev/null 2>&1 && ok "Tresse est relancé (nouvelle version)."
+  fi
 }
 
 desinstaller() {
   local taille navigateur config
+  fermer_tresse "désinstallé" || true
   rm -f "$BIN_DIR/$NOM" "$BIN_DIR/tresse-host" "$DATA_DIR/applications/$NOM.desktop"
   rm -rf "$DATA_DIR/tresse-desktop/extension"
   rmdir "$DATA_DIR/tresse-desktop" 2>/dev/null || true

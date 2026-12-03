@@ -45,7 +45,7 @@
     {#if waiting}
       <p class="discret" role="status">Chargement...</p>
     {:else if !app.problem}
-      <p class="discret">Cette fenêtre n'a plus de vidéo à proposer : relancez le téléchargement depuis le navigateur.</p>
+      <p class="discret">Plus de vidéo : relancez depuis le navigateur.</p>
     {/if}
     {#snippet actions()}
       <Button onclick={closeWindow}>Fermer</Button>

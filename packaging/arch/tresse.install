@@ -1,0 +1,25 @@
+# Messages de pacman (install= du PKGBUILD) : rien n'est modifié. Les réglages et la liste des
+# téléchargements (dossier personnel de chaque utilisateur) ne sont jamais touchés.
+
+_tresse_autre_installation() {
+  # Installation depuis les sources (scripts/installer.sh) : son raccourci passerait avant celui
+  # du paquet dans le menu des applications.
+  for ancien in /home/*/.local/bin/tresse-desktop /root/.local/bin/tresse-desktop; do
+    if [ -e "$ancien" ]; then
+      echo "Attention : Tresse est aussi installé dans $ancien (depuis les sources) ; le menu des"
+      echo "applications lancerait celui-là. Pour ne garder que ce paquet, lancez avec ce compte,"
+      echo "dans le dossier des sources de Tresse : ./scripts/installer.sh --desinstaller"
+    fi
+  done
+}
+
+post_install() {
+  _tresse_autre_installation
+}
+
+post_upgrade() {
+  echo "Tresse est mis à jour ; réglages et téléchargements conservés."
+  echo "S'il est ouvert, quittez-le (zone de notification > Quitter Tresse) puis relancez-le :"
+  echo "la version déjà ouverte reste active jusque-là."
+  _tresse_autre_installation
+}

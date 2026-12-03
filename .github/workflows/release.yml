@@ -93,7 +93,9 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content apps/tresse-desktop/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          $dossier = "Tresse-$version-portable"
+          # Dossier sans numéro de version : la nouvelle archive s'extrait par-dessus l'ancienne et
+          # garde son dossier "donnees" (réglages, liste) ; le numéro reste dans le nom du .zip.
+          $dossier = "Tresse-portable"
           New-Item -ItemType Directory -Path $dossier | Out-Null
           Copy-Item target/release/tresse-desktop.exe, target/release/tresse-host.exe, `
             packaging/windows/tresse-portable.txt, docs/licences-tierces.md -Destination $dossier
@@ -101,7 +103,7 @@ jobs:
           Copy-Item -Recurse extension/dist "$dossier/extension/chromium"
           Copy-Item -Recurse extension/dist-firefox "$dossier/extension/firefox"
           Copy-Item extension/tresse-firefox.xpi "$dossier/extension/"
-          Compress-Archive -Path $dossier -DestinationPath "paquets/$dossier.zip"
+          Compress-Archive -Path $dossier -DestinationPath "paquets/Tresse-$version-portable.zip"
           Get-ChildItem paquets
       # Tag : les paquets passent au job "publication" par le cache d'Actions (10 Go par dépôt), qui ne
       # dépend pas du quota de stockage des artefacts du compte (plein le 2026-11-30).

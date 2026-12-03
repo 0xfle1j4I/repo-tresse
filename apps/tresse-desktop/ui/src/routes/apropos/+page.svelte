@@ -32,15 +32,14 @@
   </div>
 
   <p>
-    Gestionnaire de téléchargements pour Windows et Linux : plusieurs connexions par fichier, reprise après une coupure,
-    vidéos et musique, liaison avec le navigateur.
+    Téléchargements rapides et reprenables, vidéos, capture depuis le navigateur. Windows et Linux.
   </p>
   <p class="discret">Réécriture en Rust d'IDM-REA, avec son auteur. Projet personnel.</p>
 
   <section aria-labelledby="titre-credits">
     <h2 class="libelle" id="titre-credits">Crédits</h2>
     <ul>
-      <li>Polices Inter et JetBrains Mono, sous licence SIL Open Font 1.1.</li>
+      <li>Polices Inter, JetBrains Mono et Monoton, sous licence SIL Open Font 1.1.</li>
       <li>Logo, icônes et anneaux borroméens dessinés pour Tresse, en formes géométriques simples.</li>
       <li>Couleurs : palette Color Hunt 090040, 471396, B13BFF, FFCC00.</li>
       <li>Fenêtres : Tauri et Svelte. Vidéos : yt-dlp, Deno et ffmpeg, installés à la demande.</li>
@@ -66,10 +65,9 @@
     margin: 0;
   }
   .nom {
-    font-size: 28px;
-    line-height: 34px;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    font: 400 34px/40px var(--font-marque);
+    font-synthesis: none;
+    letter-spacing: 0.04em;
   }
   p {
     margin: 0;

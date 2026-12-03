@@ -19,6 +19,7 @@
     "tauri": "cd .. && tauri"
   },
   "dependencies": {
+    "@fontsource/monoton": "5.3.0",
     "@tauri-apps/api": "2.12.5"
   },
   "devDependencies": {

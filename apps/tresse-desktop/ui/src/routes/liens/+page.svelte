@@ -124,7 +124,7 @@
   {#if phase === 'attente'}
     <p class="discret" role="status"><Icon name="attente" /> Examen des liens...</p>
   {:else if phase === 'vide' && !app.problem}
-    <p class="discret">Cette fenêtre n'a plus de liens à proposer : relancez depuis le navigateur.</p>
+    <p class="discret">Plus de liens : relancez depuis le navigateur.</p>
   {:else if rows.length > 0}
     <div class="outils">
       <label class="filtre">
@@ -155,8 +155,8 @@
     </div>
     <p class="discret">
       {countLabel(rows.length, 'lien', 'liens')}, {countLabel(chosen.size, 'coché', 'cochés')}{skipped > 0
-        ? ` · ${countLabel(skipped, 'adresse ignorée (non prise en charge)', 'adresses ignorées (non prises en charge)')}`
-        : ''}. Pages vidéo : qualité des réglages.
+        ? ` · ${countLabel(skipped, 'ignoré', 'ignorés')}`
+        : ''}
     </p>
   {:else if phase === 'pret'}
     <p class="discret">Aucun lien téléchargeable sur cette page.</p>

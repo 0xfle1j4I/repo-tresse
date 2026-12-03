@@ -110,7 +110,7 @@
     return pathCopied;
   }
 
-  /** Ajout de l'extension : ouvre la page d'extensions du navigateur et le dossier à y charger. */
+  /** Ajout de l'extension : ouvre la page d'extensions du navigateur et donne le chemin à y coller. */
   async function setupFor(item: InstalledBrowser): Promise<void> {
     // Dans le clic : l'adresse de la page d'extensions, à coller (famille Chromium).
     void navigator.clipboard?.writeText(item.extensionsPage).catch(() => {});
@@ -133,38 +133,42 @@
     }
   }
 
-  /** Étapes à suivre dans le navigateur, selon sa famille. */
+  /** Étapes à suivre dans le navigateur, selon sa famille : courtes, touches comprises. */
   function steps(item: InstalledBrowser, result: ExtensionSetup): string[] {
     const page = result.extensionsPage;
     const files = result.package ?? "l'extension (absente de cette installation de Tresse)";
-    // Sélecteur de fichiers : Ctrl+L ouvre la saisie d'un chemin (GTK, KDE), plus court que de
-    // descendre dans /usr/lib ou /usr/share.
-    const pick = result.package
-      ? 'Dans la fenêtre de choix, tapez Ctrl+L, collez le chemin ci-dessous (Ctrl+V) et validez par Entrée.'
-      : `Choisissez ${files}.`;
+    // Sélecteur de fichiers : Ctrl+L ouvre la saisie d'un chemin (GTK, KDE).
+    const pick = result.package ? 'Collez le chemin : Ctrl+L, Ctrl+V, Entrée.' : `Choisissez ${files}.`;
     switch (item.family) {
       case 'chromium':
         return [
           result.pageOpened
-            ? `Dans la page ${page} qui vient de s'ouvrir, activez le "Mode développeur" (en haut à droite).`
-            : `Dans ${item.name}, collez dans la barre d'adresse ${page} (adresse déjà copiée), validez, puis activez le "Mode développeur" (en haut à droite).`,
-          `Cliquez sur "Charger l'extension non empaquetée" et choisissez le dossier ${files} (montré dans le gestionnaire de fichiers).`,
-          'Cliquez sur l\'icône de Tresse dans la barre du navigateur : elle doit afficher "Relié à Tresse".',
+            ? 'Activez le "Mode développeur" (en haut à droite).'
+            : `Barre d'adresse : Ctrl+V (${page}), Entrée, puis "Mode développeur".`,
+          result.package
+            ? `"Charger l'extension non empaquetée", puis "Copier le chemin" ci-dessous et Ctrl+L, Ctrl+V, Entrée.`
+            : `"Charger l'extension non empaquetée" : ${files}.`,
+          'L\'icône Tresse du navigateur affiche "Relié à Tresse".',
         ];
       case 'firefox':
         return [
-          `Dans la page ${page} qui vient de s'ouvrir, cliquez sur "Charger un module complémentaire temporaire...".`,
+          '"Charger un module complémentaire temporaire..."',
           pick,
-          'Firefox retire ce module à sa fermeture tant que l\'extension n\'est pas signée par Mozilla : recommencez après chaque redémarrage, ou utilisez LibreWolf, Chrome, Chromium ou Brave.',
+          'À refaire après chaque redémarrage de Firefox (extension non signée).',
         ];
       case 'libreWolf':
         return [
-          'Dans about:config, mettez "xpinstall.signatures.required" à false.',
-          `Dans la page ${page}, menu de l'engrenage : "Installer un module depuis un fichier...".`,
+          'about:config : "xpinstall.signatures.required" sur false.',
+          'Engrenage > "Installer un module depuis un fichier..."',
           pick,
-          'Dans la fenêtre de l\'extension, autorisez Tresse sur tous les sites si elle le demande.',
+          'Autorisez Tresse sur tous les sites si demandé.',
         ];
     }
+  }
+
+  /** Découpe une étape : les touches (Ctrl+L, Entrée...) aux rangs impairs, affichées en touches. */
+  function keys(step: string): string[] {
+    return step.split(/(Ctrl\+[A-Z]|Entrée)/);
   }
 
   const candidate = $derived(draft ? withLimit(draft, limitOn, limitKib) : null);
@@ -320,22 +324,22 @@
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.sortByCategory} />
-          <span><strong>Ranger par catégorie</strong><small>Vidéos, Musique, Documents, Archives, Programmes, Images, Autres.</small></span>
+          <span><strong>Ranger par catégorie</strong><small>Un dossier par type de fichier.</small></span>
         </label>
         {#if app.info?.platform === 'linux'}
           <!-- Sous Windows, la marque Web (zone Internet) est toujours posée : rien à régler. -->
           <label class="option">
             <input type="checkbox" bind:checked={draft.recordOriginUrl} />
-            <span><strong>Noter l'adresse d'origine des fichiers</strong><small>Attribut étendu user.xdg.origin.url, sans identifiants ni paramètres ; certains gestionnaires de fichiers l'affichent.</small></span>
+            <span title="Attribut étendu user.xdg.origin.url, sans identifiants ni paramètres"><strong>Noter l'adresse d'origine</strong><small>Visible dans certains gestionnaires de fichiers.</small></span>
           </label>
         {/if}
         <label class="option">
           <input type="checkbox" bind:checked={draft.monitorClipboard} />
-          <span><strong>Surveiller le presse-papiers</strong><small>Propose de télécharger une adresse copiée.</small></span>
+          <span><strong>Surveiller le presse-papiers</strong><small>Propose les liens copiés.</small></span>
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.startWithSystem} />
-          <span><strong>Démarrer avec le système</strong><small>Tresse s'ouvre dans la zone de notification à l'ouverture de session.</small></span>
+          <span><strong>Démarrer avec le système</strong><small>Dans la zone de notification.</small></span>
         </label>
         <fieldset>
           <legend class="libelle">Thème</legend>
@@ -348,17 +352,17 @@
       {:else if tab === 'connexions'}
         <div class="grille">
           <label class="champ" class:invalide={invalid.has('maxConcurrentDownloads')}>
-            <span class="libelle">Téléchargements simultanés (1 à 10)</span>
+            <span class="libelle">Téléchargements simultanés</span>
             <input type="number" min="1" max="10" step="1" bind:value={draft.maxConcurrentDownloads} />
           </label>
           <label class="champ" class:invalide={invalid.has('connectionsPerDownload')}>
-            <span class="libelle">Connexions par téléchargement (1 à 16)</span>
+            <span class="libelle">Connexions par fichier</span>
             <input type="number" min="1" max="16" step="1" bind:value={draft.connectionsPerDownload} />
           </label>
         </div>
         <label class="option">
           <input type="checkbox" bind:checked={limitOn} />
-          <span><strong>Limiter la vitesse totale</strong><small>Partagée entre tous les téléchargements ; 64 Kio/s au moins.</small></span>
+          <span><strong>Limiter la vitesse</strong><small>Pour tous les téléchargements.</small></span>
         </label>
         {#if limitOn}
           <label class="champ etroit" class:invalide={invalid.has('speedLimitBytesPerSecond')}>
@@ -368,10 +372,10 @@
         {/if}
         <label class="option">
           <input type="checkbox" bind:checked={draft.autoRetry} />
-          <span><strong>Relancer après une erreur passagère</strong><small>Coupure réseau, serveur saturé : nouvelle tentative avec un délai croissant.</small></span>
+          <span><strong>Réessayer tout seul</strong><small>Après une coupure ou un serveur saturé.</small></span>
         </label>
         <label class="champ etroit" class:invalide={invalid.has('maxRetries')}>
-          <span class="libelle">Tentatives sans progrès (1 à 100)</span>
+          <span class="libelle">Tentatives au plus</span>
           <input type="number" min="1" max="100" step="1" bind:value={draft.maxRetries} disabled={!draft.autoRetry} />
         </label>
       {:else if tab === 'videos'}
@@ -390,7 +394,7 @@
             </select>
           </label>
         </div>
-        <p class="aide">Cookies : seulement pour les vidéos réservées à un compte connecté.</p>
+        <p class="aide">Cookies : pour les vidéos réservées aux comptes connectés.</p>
         <fieldset>
           <legend class="libelle">Format proposé</legend>
           <div class="ligne">
@@ -400,16 +404,16 @@
         </fieldset>
         <label class="option">
           <input type="checkbox" checked={draft.mediaSubtitles === 'embedFrEn'} onchange={(e) => draft && (draft.mediaSubtitles = e.currentTarget.checked ? 'embedFrEn' : 'none')} />
-          <span><strong>Sous-titres français et anglais</strong><small>Intégrés au fichier quand le site en propose.</small></span>
+          <span><strong>Sous-titres français et anglais</strong><small>Si le site en propose.</small></span>
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.playlistSubfolder} />
-          <span><strong>Un sous-dossier par playlist</strong><small>Les vidéos d'une même playlist restent ensemble.</small></span>
+          <span><strong>Un sous-dossier par playlist</strong></span>
         </label>
 
         <section class="groupe" aria-labelledby="titre-outils">
           <h2 class="libelle" id="titre-outils">Composants vidéo</h2>
-          <p class="aide">yt-dlp, Deno et ffmpeg : téléchargés une seule fois, quand vous le demandez.</p>
+          <p class="aide">Téléchargés une fois, à votre demande.</p>
           {#if tools}
             <ul class="outils">
               {#each tools.components as tool (tool.name)}
@@ -438,17 +442,14 @@
               {browser?.lastContact !== undefined
                 ? 'Extension reliée'
                 : browser?.hostRegistered
-                  ? "Tresse est prêt : ajoutez l'extension à votre navigateur"
-                  : 'Tresse n\'est pas déclaré aux navigateurs'}
+                  ? 'Extension à ajouter'
+                  : 'Navigateurs non reliés'}
             </p>
             <p class="aide">
-              {browser?.lastContact ? `Dernier contact : ${formatDate(browser.lastContact)}.` : "Aucun message reçu de l'extension pour le moment."}
+              {browser?.lastContact ? `Dernier contact : ${formatDate(browser.lastContact)}` : 'Aucun contact pour le moment'}
             </p>
           </div>
         </div>
-        <p class="aide">
-          L'extension Tresse confie à l'application les fichiers, les vidéos et les listes de liens de vos pages.
-        </p>
         <section class="groupe" aria-labelledby="titre-navigateurs">
           <h2 class="libelle" id="titre-navigateurs">Ajouter l'extension à un navigateur</h2>
           {#if browsers === null}
@@ -470,11 +471,11 @@
             <div class="etapes" role="status" bind:this={stepsBlock}>
               <p class="fort">
                 {setup.browser.name} :
-                {setup.result.pageOpened ? `la page ${setup.result.extensionsPage} vient de s'ouvrir.` : 'le navigateur vient de s\'ouvrir.'}
+                {setup.result.pageOpened ? `page ${setup.result.extensionsPage} ouverte` : 'navigateur ouvert'}
               </p>
               <ol>
                 {#each steps(setup.browser, setup.result) as step (step)}
-                  <li>{step}</li>
+                  <li>{#each keys(step) as part, index (index)}{#if index % 2 === 1}<kbd>{part}</kbd>{:else}{part}{/if}{/each}</li>
                 {/each}
               </ol>
               {#if setup.result.package}
@@ -495,19 +496,19 @@
       {:else}
         <label class="option">
           <input type="checkbox" bind:checked={draft.startBeforeConfirmation} />
-          <span><strong>Commencer avant la confirmation</strong><small>Un fichier capturé se télécharge pendant que la fenêtre de capture attend votre choix.</small></span>
+          <span><strong>Commencer avant la confirmation</strong><small>Le fichier part pendant que vous choisissez.</small></span>
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.showProgressWindow} />
-          <span><strong>Fenêtre de suivi</strong><small>Pour un téléchargement lancé seul (jamais pour un lot).</small></span>
+          <span><strong>Fenêtre de suivi</strong><small>Pour un fichier seul.</small></span>
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.showCompletedWindow} />
-          <span><strong>Fenêtre "Téléchargement terminé"</strong><small>Ouvrir le fichier ou son dossier dès la fin.</small></span>
+          <span><strong>Fenêtre de fin</strong><small>Pour ouvrir le fichier tout de suite.</small></span>
         </label>
         <label class="option">
           <input type="checkbox" bind:checked={draft.showFailureWindow} />
-          <span><strong>Alerte d'échec</strong><small>Explique l'échec et propose de réessayer.</small></span>
+          <span><strong>Alerte d'échec</strong><small>Avec un bouton Réessayer.</small></span>
         </label>
       {/if}
     </div>
@@ -520,11 +521,11 @@
   {/if}
 
   {#snippet actions()}
-    {#if justSaved && !dirty}<span class="enregistre"><Icon name="coche" /> Réglages enregistrés</span>{/if}
+    {#if justSaved && !dirty}<span class="enregistre"><Icon name="coche" /> Enregistré</span>{/if}
     {#if dirty && saved}
       <Button variant="discret" onclick={() => saved && reset(saved)}>Rétablir</Button>
     {/if}
-    <Button onclick={closeWindow}>{dirty ? 'Fermer sans enregistrer' : 'Fermer'}</Button>
+    <Button onclick={closeWindow}>{dirty ? 'Annuler' : 'Fermer'}</Button>
     <Button variant="principal" icon="coche" disabled={!dirty || busy} onclick={save}>Enregistrer</Button>
   {/snippet}
 </Window>

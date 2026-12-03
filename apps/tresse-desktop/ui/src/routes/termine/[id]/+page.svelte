@@ -84,7 +84,7 @@
     </div>
     <p class="dossier"><span class="libelle">Dossier</span> <span class="mono">{download.saveDir}</span></p>
     {#if isExecutable(download)}
-      <p class="attention"><Icon name="alerte" /> <span>Ce fichier est un programme : Tresse demandera confirmation avant de le lancer.</span></p>
+      <p class="attention"><Icon name="alerte" /> <span>Programme : Tresse demandera confirmation avant de le lancer.</span></p>
     {/if}
     <label class="case">
       <input type="checkbox" checked={app.settings?.showCompletedWindow === false} onchange={(e) => setHidden(e.currentTarget.checked)} />
@@ -94,7 +94,7 @@
       <p class="erreur" role="alert"><Icon name="alerte" /> <span>{notice}</span></p>
     {/if}
   {:else if loaded}
-    <p class="discret">Ce téléchargement n'est plus dans la liste.</p>
+    <p class="discret">Retiré de la liste.</p>
   {:else}
     <p class="discret" role="status">Chargement...</p>
   {/if}
@@ -110,7 +110,7 @@
 
 <Dialog bind:open={execOpen} title="Lancer ce programme ?">
   <p class="nom">{download?.displayName}</p>
-  <p>Ce fichier est un programme téléchargé depuis {download?.sourceHost}. Ne le lancez que si vous faites confiance à ce site.</p>
+  <p>Programme venu de {download?.sourceHost} : lancez-le seulement si vous faites confiance à ce site.</p>
   {#snippet actions()}
     <Button onclick={() => (execOpen = false)}>Annuler</Button>
     <Button variant="danger" icon="ouvrir" onclick={() => open(true)}>Lancer</Button>

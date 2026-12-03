@@ -118,7 +118,7 @@
   {/if}
 
   {#if phase === 'analyse'}
-    <p class="attente" role="status"><Icon name="attente" /> Analyse de la page : recherche du titre et des qualités...</p>
+    <p class="attente" role="status"><Icon name="attente" /> Analyse de la page...</p>
   {/if}
   {#if problem}
     <p class="erreur" role="alert"><Icon name="alerte" /> <span>{problem}</span></p>
@@ -158,7 +158,7 @@
       </fieldset>
       <label class="case">
         <input type="checkbox" checked={subtitles === 'embedFrEn'} onchange={(e) => (subtitles = e.currentTarget.checked ? 'embedFrEn' : 'none')} />
-        Sous-titres français et anglais intégrés
+        Sous-titres FR + EN
       </label>
     {/if}
 

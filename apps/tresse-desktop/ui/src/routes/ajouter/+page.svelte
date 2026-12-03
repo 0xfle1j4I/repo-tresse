@@ -111,7 +111,7 @@
 {#if mediaUrl}
   <MediaChooser url={mediaUrl} {startMode} oncancel={() => (mediaUrl = null)} ondone={finish} />
 {:else}
-  <Window title="Ajouter des téléchargements" subtitle="Fichiers, pages vidéo ou playlists : une adresse par ligne." onescape={closeWindow}>
+  <Window title="Ajouter des téléchargements" subtitle="Une adresse par ligne : fichiers, vidéos, playlists." onescape={closeWindow}>
     <label class="champ">
       <span class="libelle">Adresses</span>
       <textarea
@@ -135,22 +135,22 @@
     {#if count === 1}
       <label class="champ">
         <span class="libelle">Nom du fichier (facultatif)</span>
-        <input bind:value={fileName} maxlength="255" placeholder="Celui donné par le serveur" {onkeydown} />
+        <input bind:value={fileName} maxlength="255" placeholder="Automatique" {onkeydown} />
       </label>
     {/if}
     <fieldset class="ligne">
       <legend class="libelle">Démarrage</legend>
       <label class="case"><input type="radio" name="demarrage" value="now" bind:group={startMode} /> Tout de suite</label>
-      <label class="case"><input type="radio" name="demarrage" value="paused" bind:group={startMode} /> Plus tard (ajouté en pause)</label>
+      <label class="case"><input type="radio" name="demarrage" value="paused" bind:group={startMode} /> En pause</label>
     </fieldset>
     {#if app.settings}
       <p class="discret">
-        Rangement dans <span class="mono">{app.settings.defaultSaveDirectory}</span>{app.settings.sortByCategory ? ', sous-dossier de la catégorie' : ''}.
+        Dans <span class="mono">{app.settings.defaultSaveDirectory}</span>{app.settings.sortByCategory ? ' (par catégorie)' : ''}
       </p>
     {/if}
 
     {#snippet actions()}
-      <span class="compte">{countLabel(count, 'adresse', 'adresses')} · Ctrl+Entrée pour valider</span>
+      <span class="compte">{countLabel(count, 'adresse', 'adresses')} · <kbd>Ctrl+Entrée</kbd></span>
       <Button onclick={closeWindow}>Annuler</Button>
       <Button variant="principal" icon="telecharger" disabled={!canSubmit} onclick={submit}>{busy ? 'Ajout...' : 'Télécharger'}</Button>
     {/snippet}

@@ -13,7 +13,8 @@ tauri-build.workspace = true
 serde.workspace = true
 tauri.workspace = true
 tauri-plugin-opener.workspace = true
-tokio.workspace = true
+# signal : SIGTERM traité comme "Quitter Tresse" (signal-hook-registry déjà présent via zbus).
+tokio = { workspace = true, features = ["signal"] }
 tresse-api.workspace = true
 tresse-ipc.workspace = true
 tresse-service.workspace = true

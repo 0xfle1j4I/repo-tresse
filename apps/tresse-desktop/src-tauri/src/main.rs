@@ -72,6 +72,8 @@ fn main() {
             }
             windows::spawn_coordinator(app.handle().clone(), service);
             tray::install(app)?;
+            #[cfg(unix)]
+            quit_on_sigterm(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -129,6 +131,22 @@ fn main() {
             std::process::exit(1);
         }
     }
+}
+
+/// SIGTERM (mise à jour par `scripts/installer.sh`, fin de session, arrêt du système) : même
+/// fermeture que "Quitter Tresse", progression enregistrée et base fermée (NEW-23), au lieu d'un
+/// arrêt net du processus.
+#[cfg(unix)]
+fn quit_on_sigterm(app: tauri::AppHandle) {
+    use tokio::signal::unix::{SignalKind, signal};
+    tauri::async_runtime::spawn(async move {
+        let Ok(mut terminate) = signal(SignalKind::terminate()) else {
+            return;
+        };
+        if terminate.recv().await.is_some() {
+            app.exit(0);
+        }
+    });
 }
 
 /// Écrivain des journaux, vidé à la fermeture (sinon les dernières lignes se perdent).

@@ -60,6 +60,29 @@ sha256sum -c SHA256SUMS --ignore-missing
   principale, Ajouter, Suivi, Capture (fermée par la croix = Plus tard), Vidéo, Liens, Réglages et À
   propos, menu de la zone de notification, désinstallation. Terminé et Échec n'ont pas été déclenchées.
 
+## Mettre à jour ou réinstaller
+
+Installer une nouvelle version par-dessus l'ancienne remplace le programme et garde tout le reste :
+liste des téléchargements, réglages, outils vidéo et fichiers déjà téléchargés. Rien à désinstaller
+avant.
+
+| Installation | Mettre à jour |
+|---|---|
+| Windows (installateur) | Lancer le nouveau `setup.exe`. Si Tresse est ouvert, l'installateur propose de le fermer ; "Désinstaller avant d'installer" (choix proposé) retire l'ancien programme, la case "Supprimer les données de l'application" reste décochée : ne pas la cocher |
+| Windows (portable) | Quitter Tresse, extraire la nouvelle archive au même endroit (dossier `Tresse-portable`) en remplaçant les fichiers ; `donnees\` est gardé |
+| Debian, Ubuntu, Mint, Fedora | `sudo apt install ./Tresse_<version>_amd64.deb` ou `sudo dnf install ./Tresse-<version>-1.x86_64.rpm` |
+| Arch, Omarchy, Manjaro, Garuda | `git pull`, puis `cd packaging/arch && makepkg -si` |
+| Depuis les sources | `git pull`, puis `./scripts/installer.sh` : il ferme Tresse s'il est ouvert (après confirmation) et le relance à la fin |
+
+- Avec un paquet (Linux), un Tresse déjà ouvert reste l'ancienne version jusqu'à ce qu'on le quitte
+  (zone de notification > Quitter Tresse) : un clic sur le raccourci ramène la fenêtre ouverte. Le
+  paquet le rappelle à la fin de l'installation.
+- Une seule installation à la fois : un Tresse installé depuis les sources (`~/.local`) passe avant
+  le paquet dans le menu des applications, même s'il est plus ancien. Le script et les paquets le
+  signalent ; pour garder le paquet : `./scripts/installer.sh --desinstaller` (réglages conservés).
+- Revenir à une version plus ancienne n'est pas pris en charge : une base créée par une version plus
+  récente n'est jamais modifiée par une plus ancienne, qui refuse alors de démarrer.
+
 ## Vidéos (yt-dlp, Deno, ffmpeg)
 
 - Rien à faire à l'avance : à la première vidéo, Tresse télécharge yt-dlp et Deno (et ffmpeg sous
@@ -117,8 +140,9 @@ Il construit ensuite l'installateur et l'exécute : installation pour l'utilisat
 liste les navigateurs installés (Chrome, Chromium, Brave, Edge, Vivaldi, Firefox, LibreWolf), se
 déclare au navigateur choisi, l'ouvre (Firefox et LibreWolf : directement sur la bonne page ; famille
 Chromium : l'adresse `chrome://extensions`, `brave://extensions`... est copiée, ces navigateurs
-refusant de l'ouvrir depuis un autre programme), montre le dossier ou le fichier de l'extension dans
-le gestionnaire de fichiers et affiche les étapes. Vérifié le 2026-12-01 dans la VM Linux Mint avec
+refusant de l'ouvrir depuis un autre programme), donne le chemin du dossier ou du fichier de
+l'extension (à coller dans le sélecteur du navigateur, sans passer par le gestionnaire de fichiers)
+et affiche les étapes. Vérifié le 2026-12-01 dans la VM Linux Mint avec
 Firefox 160, Chromium et Brave : "Relié à Tresse" dans les trois. L'extension n'étant pas publiée
 dans les boutiques (Chrome Web Store, Mozilla), le navigateur demande le mode développeur (Chromium)
 ou un module temporaire (Firefox) ; la publication la rendrait installable en un clic, comme IDM.

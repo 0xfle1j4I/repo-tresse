@@ -119,19 +119,19 @@
         <SegmentBar {download} />
         <p class="discret">
           Déjà reçu : {formatBytes(download.downloadedBytes)}{download.speedBytesPerSecond ? ` · ${formatSpeed(download.speedBytesPerSecond)}` : ''}.
-          Le téléchargement a commencé pendant que vous décidez : rien n'est perdu.
+          Déjà commencé : rien n'est perdu.
         </p>
       </div>
     {/if}
 
     {#if isExecutable(download)}
-      <p class="attention"><Icon name="alerte" /> <span>C'est un programme : ne le lancez que si vous faites confiance à {download.sourceHost}.</span></p>
+      <p class="attention"><Icon name="alerte" /> <span>Programme : lancez-le seulement si vous faites confiance à {download.sourceHost}.</span></p>
     {/if}
     {#if download.unencrypted}
-      <p class="attention"><Icon name="alerte" /> <span>Connexion non chiffrée (http) : le fichier peut être modifié en route.</span></p>
+      <p class="attention"><Icon name="alerte" /> <span>Non chiffré (http) : le fichier peut être modifié en route.</span></p>
     {/if}
     {#if download.localNetwork}
-      <p class="attention"><Icon name="alerte" /> <span>Adresse de cet ordinateur ou du réseau local : confirmez seulement si vous attendiez ce téléchargement.</span></p>
+      <p class="attention"><Icon name="alerte" /> <span>Réseau local : confirmez seulement si vous l'attendiez.</span></p>
     {/if}
 
     <label class="champ">
@@ -146,7 +146,7 @@
       <p class="erreur" role="alert"><Icon name="alerte" /> <span>{notice}</span></p>
     {/if}
   {:else if loaded}
-    <p class="discret">Ce téléchargement n'est plus proposé (annulé ou déjà confirmé).</p>
+    <p class="discret">Plus proposé : annulé ou déjà confirmé.</p>
   {:else}
     <p class="discret" role="status">Chargement...</p>
   {/if}

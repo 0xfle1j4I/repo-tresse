@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatCountdown,
   formatDate,
+  formatFullDate,
   formatDuration,
   formatPercent,
   formatSpeed,
@@ -48,11 +49,18 @@ describe('formatPercent et fraction', () => {
 });
 
 describe('formatDate et formatCountdown', () => {
-  it("dit aujourd'hui, hier, ou la date", () => {
+  it("date courte comme IDM : l'heure aujourd'hui, Hier, le jour, puis la date", () => {
     const now = new Date(2026, 10, 30, 15, 0);
-    expect(formatDate(new Date(2026, 10, 30, 14, 5).toISOString(), now)).toBe("aujourd'hui 14:05");
-    expect(formatDate(new Date(2026, 10, 29, 9, 12).toISOString(), now)).toBe('hier 09:12');
+    expect(formatDate(new Date(2026, 10, 30, 14, 5).toISOString(), now)).toBe('14:05');
+    expect(formatDate(new Date(2026, 10, 30, 0, 0).toISOString(), now)).toBe('00:00');
+    expect(formatDate(new Date(2026, 10, 29, 23, 59).toISOString(), now)).toBe('Hier');
+    expect(formatDate(new Date(2026, 10, 28, 9, 12).toISOString(), now)).toBe('28 nov.');
+    expect(formatDate(new Date(2026, 0, 3, 9, 12).toISOString(), now)).toBe('3 janv.');
+    expect(formatDate(new Date(2025, 10, 28, 9, 12).toISOString(), now)).toBe('28/11/2025');
+    expect(formatDate(new Date(2026, 0, 1, 10, 0).toISOString(), new Date(2026, 0, 2, 8, 0))).toBe('Hier');
+    expect(formatDate(new Date(2025, 11, 31, 10, 0).toISOString(), new Date(2026, 0, 1, 8, 0))).toBe('Hier');
     expect(formatDate('pas une date', now)).toBe('');
+    expect(formatFullDate(new Date(2026, 11, 2, 14, 5).toISOString())).toBe('mercredi 2 décembre 2026 à 14:05');
   });
   it("compte à rebours d'une nouvelle tentative", () => {
     const now = Date.UTC(2026, 10, 30, 12, 0, 0);

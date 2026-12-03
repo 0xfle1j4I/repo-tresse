@@ -9,9 +9,11 @@
   import DownloadTable from '#lib/components/DownloadTable.svelte';
   import Icon from '#lib/components/Icon.svelte';
   import Logo from '#lib/components/Logo.svelte';
+  import Menu, { type MenuEntry } from '#lib/components/Menu.svelte';
   import Sidebar from '#lib/components/Sidebar.svelte';
   import { formatSpeed } from '#lib/format.ts';
   import { isExecutable } from '#lib/labels.ts';
+  import { GROUP_LABELS, GROUPS, groupIds, invertedIds, selectionLabel } from '#lib/selection.ts';
   import { app, connect, downloads, loadBasics } from '#lib/stores/app.svelte.ts';
   import type { ListView } from '#lib/stores/downloads.svelte.ts';
   import type { BackendEvent, BrowserStatus, DownloadSnapshot, ImportSummary, SimulatedRequest } from '#lib/types.ts';
@@ -23,6 +25,9 @@
   /** Lignes choisies (cases, Ctrl/Maj+clic) ; les actions de la barre portent sur elles. */
   const selection = new SvelteSet<string>();
   let focused = $state<string | null>(null);
+  /** Menu ouvert : "Sélectionner" (bouton) ou actions sur la sélection (clic droit), NEW-26. */
+  let menu = $state<{ kind: 'selection' | 'actions'; x: number; y: number } | null>(null);
+  let selectButton: HTMLSpanElement | undefined = $state();
   let now = $state(Date.now());
   let notice = $state<string | null>(null);
   let browser = $state<BrowserStatus | null>(null);
@@ -136,6 +141,53 @@
     } else {
       void run(() => api.openWindow({ kind: 'suivi', id: download.id }));
     }
+  }
+
+  /** Choisit seulement `ids`. */
+  function only(ids: Iterable<string>): void {
+    selection.clear();
+    for (const id of ids) selection.add(id);
+  }
+
+  function toggleSelectMenu(): void {
+    const box = selectButton?.getBoundingClientRect();
+    menu = menu?.kind === 'selection' || !box ? null : { kind: 'selection', x: box.right, y: box.bottom + 2 };
+  }
+
+  /** Menu "Sélectionner" : tout, rien, l'inverse, ou un état (parmi les lignes affichées). */
+  function selectionEntries(): MenuEntry[] {
+    const groups = GROUPS.filter((group) => group !== 'missing' || missing.size > 0).map((group): MenuEntry => {
+      const ids = groupIds(items, group, missing);
+      return { label: `${GROUP_LABELS[group]} (${ids.length})`, disabled: ids.length === 0, action: () => only(ids) };
+    });
+    return [
+      { label: `Tout (${items.length})`, icon: 'tous', hint: 'Ctrl+A', action: () => only(items.map((d) => d.id)) },
+      { label: 'Aucun', icon: 'fermer', hint: 'Échap', disabled: selection.size === 0, action: () => selection.clear() },
+      { label: 'Inverser la sélection', action: () => only(invertedIds(items, selection)) },
+      'separateur',
+      ...groups,
+    ];
+  }
+
+  /** Clic droit : actions sur la sélection (ouvrir et dossier pour une seule ligne). */
+  function actionEntries(): MenuEntry[] {
+    const one = chosen.length === 1 ? chosen[0] : undefined;
+    const single: MenuEntry[] = one
+      ? [
+          { label: one.status === 'completed' ? 'Ouvrir le fichier' : 'Voir le suivi', icon: 'ouvrir', hint: 'Entrée', action: () => open(one) },
+          { label: 'Ouvrir le dossier', icon: 'dossier', action: () => void run(() => api.openFolder({ id: one.id })) },
+          'separateur',
+        ]
+      : [];
+    return [
+      ...single,
+      { label: `Reprendre${many(chosen.filter(startable).length)}`, icon: 'reprendre', disabled: !canStart, action: startChosen },
+      { label: `Pause${many(chosen.filter(pausable).length)}`, icon: 'pause', disabled: !canPause, action: pauseChosen },
+      'separateur',
+      { label: 'Tout sélectionner', icon: 'tous', hint: 'Ctrl+A', action: () => only(items.map((d) => d.id)) },
+      'separateur',
+      { label: `Retirer de la liste${many(chosen.length)}...`, icon: 'retirer', hint: 'Suppr', action: askRemove },
+    ];
   }
 
   /** Applique `action` à chaque ligne, l'une après l'autre ; un échec n'arrête pas les suivantes. */
@@ -292,23 +344,30 @@
           <span class="visuellement-cache">Rechercher</span>
           <input bind:this={searchField} bind:value={view.search} type="search" placeholder="Rechercher (Ctrl+F)" />
         </label>
-        <span class="compte">
-          {#if chosen.length > 1}{chosen.length} sélectionnés sur {items.length}{:else}{items.length} {items.length > 1 ? 'éléments' : 'élément'}{/if}
-        </span>
+        <div class="selection">
+          <!-- Annoncé aux lecteurs d'écran à chaque changement de la sélection. -->
+          <span class="compte" role="status" aria-live="polite">{selectionLabel(chosen.length, items.length)}</span>
+          {#if chosen.length > 0}
+            <Button variant="discret" icon="fermer" title="Tout désélectionner (Échap)" onclick={() => selection.clear()}>Désélectionner</Button>
+          {/if}
+          <span class="ancre" bind:this={selectButton}>
+            <Button variant="discret" icon="coche" title="Tout, aucun, l'inverse, ou un état" disabled={items.length === 0} onclick={toggleSelectMenu}>Sélectionner</Button>
+          </span>
+        </div>
       </div>
       {#if downloads.ready && items.length === 0}
         <div class="vide">
           <BorromeanRings size={148} halo="var(--fond)" />
           {#if counts.status.all === 0}
             <p class="grand">Aucun téléchargement pour le moment</p>
-            <p>Ajoutez une adresse (Ctrl+N) ou cliquez sur un lien dans votre navigateur.</p>
+            <p>Ajoutez une adresse (<kbd>Ctrl+N</kbd>) ou cliquez sur un lien dans le navigateur.</p>
           {:else}
             <p class="grand">Aucun élément ne correspond</p>
-            <p>Changez de filtre ou effacez la recherche.</p>
+            <p>Changez de filtre ou de recherche.</p>
           {/if}
         </div>
       {:else}
-        <DownloadTable {items} {selection} bind:focused {missing} {now} onopen={open} onremove={askRemove} ontoggle={toggleChosen} />
+        <DownloadTable {items} {selection} bind:focused {missing} {now} onopen={open} onremove={askRemove} ontoggle={toggleChosen} onmenu={(x, y) => (menu = { kind: 'actions', x, y })} />
       {/if}
     </main>
   </div>
@@ -322,6 +381,18 @@
   </footer>
 </div>
 
+{#if menu}
+  <Menu
+    entries={menu.kind === 'selection' ? selectionEntries() : actionEntries()}
+    x={menu.x}
+    y={menu.y}
+    align={menu.kind === 'selection' ? 'end' : 'start'}
+    label={menu.kind === 'selection' ? 'Sélectionner' : 'Actions sur la sélection'}
+    anchor={menu.kind === 'selection' ? selectButton : undefined}
+    onclose={() => (menu = null)}
+  />
+{/if}
+
 <Dialog bind:open={removeOpen} title={removeTargets.length > 1 ? `Retirer ${removeTargets.length} téléchargements ?` : 'Retirer ce téléchargement ?'}>
   {#each removeTargets.slice(0, 3) as target (target.id)}
     <p class="nom-fichier">{target.displayName}</p>
@@ -329,11 +400,11 @@
   {#if removeTargets.length > 3}
     <p>et {removeTargets.length - 3} autres.</p>
   {/if}
-  <p>Les fichiers partiels sont toujours supprimés.</p>
+  <p>Les fichiers partiels sont supprimés.</p>
   {#if removableFiles > 0}
     <label class="case">
       <input type="checkbox" bind:checked={removeFile} />
-      {removableFiles > 1 ? `Supprimer aussi les ${removableFiles} fichiers terminés du disque` : 'Supprimer aussi le fichier terminé du disque'}
+      {removableFiles > 1 ? `Supprimer aussi les ${removableFiles} fichiers du disque` : 'Supprimer aussi le fichier du disque'}
     </label>
   {/if}
   {#snippet actions()}
@@ -344,7 +415,7 @@
 
 <Dialog bind:open={execOpen} title="Lancer ce programme ?">
   <p class="nom-fichier">{execTarget?.displayName}</p>
-  <p>Ce fichier est un programme téléchargé depuis {execTarget?.sourceHost}. Ne le lancez que si vous faites confiance à ce site.</p>
+  <p>Programme venu de {execTarget?.sourceHost} : lancez-le seulement si vous faites confiance à ce site.</p>
   {#snippet actions()}
     <Button onclick={() => (execOpen = false)}>Annuler</Button>
     <Button variant="danger" icon="ouvrir" onclick={confirmExec}>Lancer</Button>
@@ -372,10 +443,9 @@
     align-items: center;
     gap: 8px;
     margin: 0 10px 0 0;
-    font-size: 16px;
-    line-height: inherit;
-    font-weight: 800;
-    letter-spacing: -0.01em;
+    font: 400 20px/1 var(--font-marque);
+    font-synthesis: none;
+    letter-spacing: 0.04em;
   }
   .separateur {
     width: 1px;
@@ -454,9 +524,18 @@
   .champ input {
     width: 320px;
   }
+  .selection {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   .compte {
+    margin-right: 6px;
     color: var(--texte-discret);
     font-size: 13px;
+  }
+  .ancre {
+    display: inline-flex;
   }
   .vide {
     display: grid;

@@ -172,7 +172,7 @@ pub fn is_behavior_id(text: &str) -> bool {
 }
 
 /// Identifiants cités par des tests : fonctions Rust `xxx_00_...`, tests et étapes Deno
-/// `"XXX-00 ..."`.
+/// `"XXX-00 ..."`, blocs Vitest de l'interface `describe('XXX-00 ...'` et `it('XXX-00 ...'`.
 pub fn test_ids(source: &str) -> BTreeSet<String> {
     let mut ids = BTreeSet::new();
     for (position, _) in source.match_indices("fn ") {
@@ -187,9 +187,23 @@ pub fn test_ids(source: &str) -> BTreeSet<String> {
             ids.insert(id);
         }
     }
-    let titles = source
-        .match_indices("Deno.test(\"")
-        .chain(source.match_indices("t.step(\""));
+    let titles = [
+        "Deno.test(\"",
+        "t.step(\"",
+        "describe('",
+        "describe(\"",
+        "it('",
+        "it(\"",
+    ]
+    .into_iter()
+    .flat_map(|marker| source.match_indices(marker))
+    // Début de mot seulement : `split('` ne contient pas un test `it('`.
+    .filter(|(position, _)| {
+        source
+            .get(..*position)
+            .and_then(|before| before.chars().next_back())
+            .is_none_or(|c| !(c.is_alphanumeric() || c == '_'))
+    });
     for (position, marker) in titles {
         let Some(rest) = source.get(position + marker.len()..) else {
             continue;
@@ -328,7 +342,7 @@ Texte libre qui cite ENG-03 sans être une ligne de tableau.
     }
 
     #[test]
-    fn test_names_in_rust_and_deno_are_found() {
+    fn test_names_in_rust_deno_and_vitest_are_found() {
         let source = r#"
             #[test]
             fn eng_04_retries_dropped_connections() {}
@@ -339,9 +353,16 @@ Texte libre qui cite ENG-03 sans être une ligne de tableau.
             fn eng_05() {}
             Deno.test("EXT-01 capture les types de fichiers de la liste", () => {});
             Deno.test("capture sans identifiant", () => {});
+            describe('NEW-26 : sélection par groupe', () => {});
+            it("NEW-25 : fichiers absents", () => {});
+            it('inverse la sélection', () => {});
+            split('NEW-27 hors d un test');
         "#;
         let ids: Vec<String> = test_ids(source).into_iter().collect();
-        assert_eq!(ids, vec!["ENG-04", "EXT-01", "REL-07", "UI-05"]);
+        assert_eq!(
+            ids,
+            vec!["ENG-04", "EXT-01", "NEW-25", "NEW-26", "REL-07", "UI-05"]
+        );
     }
 
     #[test]

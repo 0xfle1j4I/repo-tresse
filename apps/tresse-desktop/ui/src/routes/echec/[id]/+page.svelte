@@ -81,9 +81,9 @@
         <dt>Conservé</dt>
         <dd>
           {#if failure.keptBytes > 0 && download.resumable}
-            {formatBytes(failure.keptBytes)}, repris à la prochaine tentative
+            {formatBytes(failure.keptBytes)}, repris au prochain essai
           {:else if failure.keptBytes > 0}
-            {formatBytes(failure.keptBytes)}, mais ce serveur oblige à reprendre du début
+            {formatBytes(failure.keptBytes)}, à refaire (reprise impossible)
           {:else}
             rien encore
           {/if}
@@ -98,9 +98,9 @@
       Ne plus afficher les alertes d'échec
     </label>
   {:else if download}
-    <p class="discret">Ce téléchargement n'est plus en échec.</p>
+    <p class="discret">Plus en échec.</p>
   {:else if loaded}
-    <p class="discret">Ce téléchargement n'est plus dans la liste.</p>
+    <p class="discret">Retiré de la liste.</p>
   {:else}
     <p class="discret" role="status">Chargement...</p>
   {/if}

@@ -93,7 +93,8 @@
         "files": {
           "/usr/bin/tresse-host": "../../../target/release/tresse-host"
         },
-        "desktopTemplate": "linux/tresse.desktop"
+        "desktopTemplate": "linux/tresse.desktop",
+        "postInstallScript": "linux/apres-installation.sh"
       },
       "rpm": {
         "depends": [
@@ -105,7 +106,8 @@
         "files": {
           "/usr/bin/tresse-host": "../../../target/release/tresse-host"
         },
-        "desktopTemplate": "linux/tresse.desktop"
+        "desktopTemplate": "linux/tresse.desktop",
+        "postInstallScript": "linux/apres-installation.sh"
       }
     }
   }

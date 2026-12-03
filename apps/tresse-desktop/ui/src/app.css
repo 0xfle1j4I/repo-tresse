@@ -3,11 +3,14 @@
 @import '@fontsource-variable/inter';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/monoton/400.css';
 
 @theme inline {
   --radius-*: initial;
   --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  /* Nom "Tresse" seulement : lettres en brins parallèles, illisible en petit (16 px au moins). */
+  --font-marque: 'Monoton', var(--font-sans);
   --color-fond: var(--fond);
   --color-surface: var(--surface);
   --color-surface-haute: var(--surface-haute);
@@ -162,6 +165,18 @@ select:disabled {
 
 .mono {
   font-family: var(--font-mono);
+}
+
+/* Touche du clavier (Ctrl+L, Entrée) : montrée comme une touche plutôt qu'écrite en phrase. */
+kbd {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--bordure-controle);
+  border-bottom-width: 2px;
+  background: var(--surface-haute);
+  color: var(--texte);
+  font: 500 12px/18px var(--font-mono);
+  white-space: nowrap;
 }
 
 .libelle {

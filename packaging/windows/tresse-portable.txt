@@ -14,3 +14,8 @@ réglage "Démarrer avec le système" écrit aussi dans le registre. Après avoi
 relancer Tresse une fois.
 
 Les fichiers téléchargés vont dans Téléchargements\Tresse, comme avec l'installateur.
+
+Mettre à jour : quitter Tresse (zone de notification > Quitter Tresse), puis extraire la nouvelle
+archive au même endroit que l'ancienne, en acceptant de remplacer les fichiers. Le dossier
+"Tresse-portable" est le même d'une version à l'autre : le dossier "donnees" (liste des
+téléchargements, réglages) est gardé tel quel.

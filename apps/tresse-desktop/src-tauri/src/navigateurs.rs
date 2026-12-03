@@ -1,12 +1,13 @@
 //! Réglages > Navigateur : navigateurs installés et aide à l'ajout de l'extension, comme la page
 //! "Intégration aux navigateurs" d'IDM. Sans extension publiée dans les boutiques, Tresse ne peut
-//! pas l'installer lui-même : il ouvre la page d'extensions du navigateur, montre le dossier ou le
-//! fichier à y choisir, et déclare son hôte à ce navigateur.
+//! pas l'installer lui-même : il ouvre la page d'extensions du navigateur, donne le chemin du
+//! dossier ou du fichier à y choisir (copié, à coller dans le sélecteur du navigateur) et déclare
+//! son hôte à ce navigateur. Le gestionnaire de fichiers n'est pas ouvert : il ne sert à rien
+//! pour charger l'extension et cache la fenêtre du navigateur.
 
 use std::path::{Path, PathBuf};
 
 use tauri::{AppHandle, Manager};
-use tauri_plugin_opener::OpenerExt;
 use tresse_api::{
     ApiError, BrowserFamily, ErrorCode, ExtensionSetup, ExtensionSetupRequest, InstalledBrowser,
 };
@@ -135,7 +136,7 @@ fn package(app: &AppHandle) -> Option<Package> {
     candidates.into_iter().find(Package::exists)
 }
 
-/// `setupExtension` : ouvre la page d'extensions du navigateur, montre l'extension à y charger et
+/// `setupExtension` : ouvre la page d'extensions du navigateur, donne le chemin de l'extension et
 /// déclare l'hôte de Tresse à ce navigateur.
 #[tauri::command]
 pub async fn setup_extension(
@@ -185,9 +186,6 @@ pub async fn setup_extension(
         Family::Firefox => package.firefox.join("manifest.json"),
         Family::LibreWolf => package.xpi,
     });
-    if let Some(path) = &package {
-        let _ = app.opener().reveal_item_in_dir(path);
-    }
     Ok(ExtensionSetup {
         extensions_page: browser.extensions_page.to_owned(),
         page_opened,

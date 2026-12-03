@@ -50,17 +50,26 @@ export function fraction(downloaded: number, total: number | undefined): number 
   return Math.min(1, Math.max(0, downloaded / total));
 }
 
-/** "aujourd'hui 14:05", "hier 09:12", "28 nov. 2026". */
+/** Date courte, comme la liste d'IDM : "14:05" (aujourd'hui), "Hier", "28 nov." (cette année),
+ *  "28/11/2025" (avant). La date complète va dans l'infobulle ([`formatFullDate`]). */
 export function formatDate(rfc3339: string | undefined, now: Date = new Date()): string {
   if (!rfc3339) return '';
   const date = new Date(rfc3339);
   if (Number.isNaN(date.getTime())) return '';
-  const time = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((day(now) - day(date)) / 86_400_000);
-  if (days === 0) return `aujourd'hui ${time}`;
-  if (days === 1) return `hier ${time}`;
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  if (days === 0) return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  if (days === 1) return 'Hier';
+  if (date.getFullYear() === now.getFullYear()) return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/** "mardi 2 décembre 2026 à 14:05" (infobulle de la date courte). */
+export function formatFullDate(rfc3339: string | undefined): string {
+  if (!rfc3339) return '';
+  const date = new Date(rfc3339);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' });
 }
 
 /** "dans 20 s", "dans 2 min", "maintenant". */

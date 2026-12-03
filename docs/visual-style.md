@@ -57,7 +57,7 @@ Règles :
 | Texte | Inter | 14 / 20 px | 400 |
 | Titre de section | Inter | 16 / 22 px | 600 |
 | Titre de fenêtre | Inter | 20 / 26 px | 600 |
-| À propos, nom | Inter | 28 / 32 px | 800 |
+| Nom "Tresse" (barre principale, À propos) | Monoton | 20 px et 34 / 40 px, lettres espacées de 0.04em | 400 |
 | Technique (URL, empreinte, journal) | JetBrains Mono | 12 / 18 px | 400 |
 
 Pile de repli : `Inter, "Segoe UI", system-ui, sans-serif` et `"JetBrains Mono", ui-monospace,

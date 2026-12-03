@@ -81,14 +81,14 @@ export const FAILURE_LABELS: Record<FailureKind, string> = {
 
 /** Ce que l'utilisateur peut faire, selon la nature de l'échec. */
 export const FAILURE_ADVICE: Record<FailureKind, string> = {
-  connection: 'Vérifiez votre connexion, puis cliquez sur Réessayer : ce qui est reçu est conservé.',
-  timeout: 'Réessayez dans quelques minutes : ce qui est reçu est conservé.',
-  server: 'Le problème vient du site. Réessayez plus tard.',
-  busy: 'Le site limite les téléchargements en ce moment. Réessayez dans quelques minutes.',
-  forbidden: 'Relancez le téléchargement depuis la page du site pour obtenir un nouveau lien.',
-  notFound: "Vérifiez l'adresse : le fichier a peut-être été déplacé ou supprimé.",
-  disk: 'Libérez de la place sur le disque, puis cliquez sur Réessayer.',
-  content: "Ouvrez la page dans le navigateur : s'il s'agit d'une vidéo, ajoutez-la comme vidéo.",
+  connection: 'Vérifiez la connexion, puis Réessayer.',
+  timeout: 'Réessayez dans quelques minutes.',
+  server: 'Problème du site : réessayez plus tard.',
+  busy: 'Site saturé : réessayez dans quelques minutes.',
+  forbidden: 'Relancez depuis la page du site (nouveau lien).',
+  notFound: "Vérifiez l'adresse : fichier déplacé ou supprimé ?",
+  disk: 'Libérez de la place, puis Réessayer.',
+  content: 'Une vidéo ? Ajoutez-la comme vidéo.',
 };
 
 /** Extensions lancées seulement après confirmation (même liste que le backend). */

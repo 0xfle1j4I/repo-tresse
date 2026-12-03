@@ -122,7 +122,7 @@
       <p class="erreur" role="alert"><Icon name="alerte" /> <span>{notice}</span></p>
     {/if}
   {:else if loaded}
-    <p class="discret">Ce téléchargement n'est plus dans la liste.</p>
+    <p class="discret">Retiré de la liste.</p>
   {:else}
     <p class="discret" role="status">Chargement...</p>
   {/if}

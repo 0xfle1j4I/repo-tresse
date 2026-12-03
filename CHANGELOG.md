@@ -9,18 +9,39 @@ l'utilisateur ou pour le contrat backend / frontend.
 - Paquet Arch (Arch, Garuda, Manjaro, Omarchy) : l'extension du navigateur est construite et livrée
   (`/usr/share/tresse-desktop/extension`, `pkgrel=2`) ; avant, Réglages > Navigateur ne trouvait
   aucun fichier à charger.
+- Réglages > Navigateur : "Ajouter l'extension" n'ouvre plus le gestionnaire de fichiers ; le
+  chemin de l'extension est copié (bouton "Copier le chemin") et se colle dans le sélecteur du
+  navigateur (Ctrl+L, Ctrl+V, Entrée), famille Chromium comprise.
 
 ### Ajouté
+- Mise à jour par-dessus une version installée, réglages et liste conservés
+  (docs/installation.md, "Mettre à jour ou réinstaller") : `scripts/installer.sh` ferme Tresse
+  s'il est ouvert (après confirmation) puis le relance, et signale une seconde installation dans
+  `/usr` ; les paquets .deb, .rpm et Arch (`pkgrel=3`) rappellent de quitter le Tresse déjà ouvert
+  et signalent une installation dans `~/.local` ; l'archive portable s'extrait dans un dossier
+  `Tresse-portable` sans numéro de version, par-dessus l'ancien (dossier `donnees` gardé).
+- Linux : SIGTERM (mise à jour, fin de session, arrêt du système) ferme Tresse comme "Quitter
+  Tresse" (progression enregistrée, base fermée) au lieu d'un arrêt net.
 - Sélection multiple dans la liste : cases à cocher (et "tout sélectionner" dans l'en-tête),
   Ctrl+clic, Maj+clic, Ctrl+A, Maj+flèches, Échap ; Reprendre, Pause, Retirer, Suppr et Espace
   agissent sur toute la sélection.
 - Filtre "Fichiers absents" : les téléchargements terminés dont le fichier a été supprimé ou
   déplacé hors de Tresse, à retirer de la liste en une fois (commande `listMissingFiles`).
+- Menu "Sélectionner" au-dessus de la liste : tout, aucun, inverser la sélection, ou un état (en
+  cours, en pause, en échec, terminés, fichiers absents), parmi les lignes affichées.
+- Clic droit sur la liste (ou touche Menu, Maj+F10) : ouvrir, ouvrir le dossier, reprendre, mettre en
+  pause, tout sélectionner, retirer ; une ligne hors de la sélection devient la sélection.
+- "N sélectionnés sur M" et "Désélectionner" toujours visibles, annoncés aux lecteurs d'écran.
 
 ### Modifié
 - Réglages > Navigateur : le chemin de l'extension est affiché, copié pour Firefox et LibreWolf (ou
   copiable par un bouton) ; les étapes indiquent Ctrl+L, Ctrl+V, Entrée dans le sélecteur de
   fichiers au lieu de chercher le fichier dans `/usr`.
+- Dates de la liste comme dans IDM : l'heure seule pour aujourd'hui, "Hier", "28 nov." cette
+  année, "28/11/2025" avant ; la date complète s'affiche au survol.
+- Textes de l'interface raccourcis (réglages, fenêtres, conseils d'échec, étapes de l'extension) ;
+  les raccourcis clavier s'affichent comme des touches.
+- Nom "Tresse" en police Monoton (lettres en brins parallèles, licence OFL), embarquée.
 
 ## 0.1.1 - 2026-12-02 (version d'essai)
 

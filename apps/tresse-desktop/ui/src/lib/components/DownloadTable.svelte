@@ -1,9 +1,10 @@
 <script lang="ts">
   // Liste des téléchargements, virtualisée (seules les lignes visibles existent dans le DOM) pour
   // rester fluide avec 10 000 entrées. Sélection multiple : cases à cocher, Ctrl+clic, Maj+clic,
-  // Ctrl+A, Échap. Clavier : flèches (Maj : étendre), Début/Fin, Entrée, Suppr, Espace.
+  // Ctrl+A, Échap. Clavier : flèches (Maj : étendre), Début/Fin, Entrée, Suppr, Espace. Clic droit,
+  // touche Menu ou Maj+F10 : menu des actions sur la sélection (NEW-26).
   import type { SvelteSet } from 'svelte/reactivity';
-  import { formatBytes, formatDate, formatDuration, formatPercent, formatSpeed } from '#lib/format.ts';
+  import { formatBytes, formatDate, formatDuration, formatFullDate, formatPercent, formatSpeed } from '#lib/format.ts';
   import type { DownloadSnapshot } from '#lib/types.ts';
   import Icon from './Icon.svelte';
   import SegmentBar from './SegmentBar.svelte';
@@ -18,6 +19,7 @@
     onopen,
     onremove,
     ontoggle,
+    onmenu,
   }: {
     items: DownloadSnapshot[];
     /** Identifiants choisis (modifiés sur place). */
@@ -30,6 +32,8 @@
     onopen: (download: DownloadSnapshot) => void;
     onremove: () => void;
     ontoggle: () => void;
+    /** Menu des actions, ouvert au point (x, y) de la fenêtre ; la sélection est déjà à jour. */
+    onmenu: (x: number, y: number) => void;
   } = $props();
 
   const ROW = 36;
@@ -50,6 +54,8 @@
   const focusedIndex = $derived(items.findIndex((d) => d.id === focused));
   const allChosen = $derived(items.length > 0 && selection.size === items.length);
   const someChosen = $derived(selection.size > 0 && !allChosen);
+  /** Portée de "tout" : les lignes affichées (filtre et recherche compris). */
+  const shown = $derived(`${items.length} ${items.length > 1 ? 'affichés' : 'affiché'}`);
 
   /** Choisit seulement `ids` (vide : rien). */
   function only(ids: Iterable<string>): void {
@@ -120,6 +126,33 @@
     focused = download.id;
   }
 
+  /** Clic droit : une ligne hors de la sélection devient la sélection (comme l'Explorateur). */
+  function oncontextmenu(event: MouseEvent): void {
+    event.preventDefault();
+    const download = items[rowAt(event)];
+    if (!download) return;
+    if (!selection.has(download.id)) {
+      only([download.id]);
+      anchor = download.id;
+    }
+    focused = download.id;
+    onmenu(event.clientX, event.clientY);
+  }
+
+  /** Touche Menu, Maj+F10 : le menu s'ouvre sous la ligne courante. */
+  function menuFromKeyboard(): void {
+    const current = items[focusedIndex];
+    if (!current) return;
+    if (!selection.has(current.id)) {
+      only([current.id]);
+      anchor = current.id;
+    }
+    reveal(focusedIndex);
+    const row = viewport?.querySelector<HTMLElement>(`[data-index="${focusedIndex}"]`);
+    const box = (row ?? viewport)?.getBoundingClientRect();
+    if (box) onmenu(box.left + 48, box.bottom);
+  }
+
   function ondblclick(event: MouseEvent): void {
     if (event.target instanceof Element && event.target.closest('.case')) return;
     const download = items[rowAt(event)];
@@ -156,6 +189,9 @@
     } else if (selection.size > 0 && event.key === ' ') {
       event.preventDefault();
       ontoggle();
+    } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault();
+      menuFromKeyboard();
     }
   }
 </script>
@@ -174,14 +210,15 @@
   {onkeydown}
   {onclick}
   {ondblclick}
+  {oncontextmenu}
 >
   <div class="ligne entete" role="row" aria-rowindex="1">
     <span role="columnheader" class="case">
       <input
         type="checkbox"
         tabindex="-1"
-        aria-label={allChosen ? 'Tout désélectionner' : 'Tout sélectionner'}
-        title={allChosen ? 'Tout désélectionner' : 'Tout sélectionner (Ctrl+A)'}
+        aria-label={allChosen ? 'Tout désélectionner' : `Tout sélectionner (${shown})`}
+        title={allChosen ? 'Tout désélectionner (Échap)' : `Tout sélectionner : ${shown} (Ctrl+A)`}
         checked={allChosen}
         indeterminate={someChosen}
         disabled={items.length === 0}
@@ -230,7 +267,7 @@
           <span role="gridcell" class="droite">{download.status === 'downloading' ? formatSpeed(download.speedBytesPerSecond) : '-'}</span>
           <span role="gridcell" class="droite">{download.status === 'downloading' ? formatDuration(download.etaSeconds) : '-'}</span>
           <span role="gridcell" class="etat"><StatusPill {download} {now} missing={missing.has(download.id)} /></span>
-          <span role="gridcell" class="droite discret">{formatDate(download.createdAt)}</span>
+          <span role="gridcell" class="droite discret" title={formatFullDate(download.createdAt)}>{formatDate(download.createdAt, new Date(now))}</span>
         </div>
       {/each}
     </div>
@@ -252,7 +289,7 @@
   }
   .ligne {
     display: grid;
-    grid-template-columns: 18px minmax(180px, 1fr) 76px 168px 84px 56px minmax(140px, 200px) 124px;
+    grid-template-columns: 18px minmax(180px, 1fr) 76px 168px 84px 56px minmax(140px, 200px) 88px;
     align-items: center;
     gap: 12px;
     height: 36px;
