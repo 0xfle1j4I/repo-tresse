@@ -13,6 +13,7 @@
     "allow-start-download",
     "allow-pause-download",
     "allow-open-folder",
-    "allow-close-window"
+    "allow-close-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

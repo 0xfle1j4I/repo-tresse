@@ -361,6 +361,35 @@ async fn analyses_are_answered_from_the_cache_and_errors_are_explained() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn the_first_analysis_of_a_session_gets_a_longer_delay() {
+    // Recette Windows 11 : juste après l'installation, la première analyse a dépassé 2 min
+    // (programmes neufs examinés par l'antivirus), la suivante a pris moins de 30 s.
+    let dir = tempfile::tempdir().unwrap();
+    let fake = ready_fake();
+    let (service, actor) = launch(dir.path(), &fake);
+    let analyze = |path: &str| {
+        service.analyze(AnalyzeRequest {
+            url: format!("https://www.youtube.com{path}"),
+            scope: AnalysisScope::Single,
+        })
+    };
+    analyze("/watch-indisponible").await.unwrap_err();
+    analyze("/watch?v=abc").await.unwrap();
+    analyze("/watch?v=def").await.unwrap();
+    assert_eq!(
+        fake.book(|book| book.analysis_timeouts.clone()),
+        [
+            Duration::from_mins(5),
+            Duration::from_mins(5),
+            Duration::from_mins(2)
+        ],
+        "long jusqu'à la première analyse réussie, habituel ensuite"
+    );
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
 async fn the_command_line_refuses_videos_clearly() {
     // Exécuteur réel sans dossier d'outils : comme `tresse-cli`.
     let dir = tempfile::tempdir().unwrap();

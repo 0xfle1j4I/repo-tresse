@@ -161,6 +161,7 @@ Règles :
 | EXT-23 | Page d'options : types capturés, sites exclus, taille minimale | recette manuelle | backend (extension) | A FAIRE |
 | EXT-24 | Si l'application est injoignable, le navigateur garde son téléchargement | test du service worker (API chrome simulée, hôte absent) | backend (extension) | FAIT |
 | EXT-25 | Alt + clic : le navigateur télécharge lui-même | test du service worker + recette manuelle (touche Alt) | backend (extension) | EN COURS |
+| EXT-26 | Fil TikTok ("Pour toi", "Abonnements", "Explorer") : le bouton envoie la vidéo affichée, rebâtie d'après le numéro de son lecteur | test unitaire (règles) + recette manuelle | backend (extension) | FAIT |
 
 ## 9. Nouveaux comportements (corrections et sécurité)
 
@@ -193,6 +194,9 @@ Issus de l'analyse d'IDM-REA (2026-11-30) et de la recherche (`01-recherche.md`)
 | NEW-23 | Toutes les annulations libèrent connexions, fichiers et processus en moins de 5 secondes | ADR-0005 | FAIT |
 | NEW-24 | Les connexions d'un téléchargement segmenté sont de vraies connexions TCP distinctes (HTTP/1.1) | ADR-0004 | FAIT |
 | NEW-25 | Un fichier terminé supprimé ou déplacé hors de Tresse est repéré ("Fichiers absents") ; la liste se sélectionne en entier ou en partie (cases, Ctrl/Maj+clic, Ctrl+A) pour reprendre, mettre en pause ou retirer d'un coup | demande du propriétaire (2026-12-02) | FAIT |
+| NEW-28 | Le départ de la file se programme à une heure choisie (aujourd'hui ou demain, une semaine au plus) : tout ce qui est en pause ou en échec repart alors ; la programmation survit au redémarrage, et une heure manquée pendant que Tresse était fermé est oubliée sans rien lancer | demande du propriétaire (refonte du 2026-12-14), modèle IDM (planificateur) | FAIT |
+| NEW-29 | Une nouvelle version publiée est signalée (bandeau de la fenêtre principale, À propos) : liste des versions du dépôt public lue au plus une fois par jour, une minute après le démarrage puis toutes les 24 h, une heure après un échec ; désactivable (`checkUpdates`), versions de test seulement si demandées (`testVersions`) ; rien n'est téléchargé ni installé, la page de la version s'ouvre dans le navigateur (adresse reconstruite depuis un numéro validé) | demande du propriétaire (refonte du 2026-12-14, tâche 26) | FAIT |
+| NEW-27 | Une adresse déjà dans la liste n'est pas doublée : Ajouter reprend celle en pause ou en échec et laisse celle en cours, la fenêtre de capture propose "Reprendre celui-ci" ; une adresse déjà téléchargée donne une nouvelle copie, signalée | demande du propriétaire (refonte du 2026-12-14), modèle IDM | FAIT |
 | NEW-26 | La liste se sélectionne par groupe (menu "Sélectionner" : tout, aucun, inverser, en cours, en pause, en échec, terminés, fichiers absents) ; clic droit, touche Menu ou Maj+F10 ouvrent les actions sur la sélection ; le nombre de lignes choisies est affiché et annoncé | demande du propriétaire (2026-12-03), modèles PatternFly, Carbon, Gmail, IDM | FAIT |
 
 ## 10. Reportés (hors v1)

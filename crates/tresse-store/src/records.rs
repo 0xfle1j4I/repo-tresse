@@ -46,6 +46,9 @@ pub struct StoredDownload {
     pub plan: Option<SegmentPlan>,
     /// Octets reçus sans plan (taille inconnue).
     pub downloaded_without_plan: ByteCount,
+    /// Taille annoncée par le serveur (ou estimée par yt-dlp), gardée même sans plan : serveur sans
+    /// plages, ou capture coupée avant la première progression enregistrée.
+    pub announced_size: Option<ByteCount>,
     /// Le serveur accepte-t-il les plages ?
     pub ranges: RangeSupport,
     /// Validateurs du fichier distant.
@@ -85,6 +88,8 @@ pub struct Progress {
     pub plan: Option<SegmentPlan>,
     /// Octets reçus sans plan.
     pub downloaded_without_plan: ByteCount,
+    /// Taille annoncée, enregistrée sans plan (`StoredDownload::announced_size`).
+    pub announced_size: Option<ByteCount>,
     /// Échecs consécutifs sans progrès.
     pub attempts: u32,
 }

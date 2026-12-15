@@ -7,7 +7,10 @@
   ],
   "permissions": [
     "allow-get-info",
+    "allow-check-update",
+    "allow-open-update-page",
     "allow-get-settings",
-    "allow-close-window"
+    "allow-close-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

@@ -10,10 +10,14 @@
     "allow-get-settings",
     "allow-classify-link",
     "allow-add-download",
+    "allow-find-by-address",
+    "allow-start-download",
     "allow-add-media-download",
     "allow-analyze-media",
     "allow-open-window",
     "allow-close-window",
-    "allow-take-window-payload"
+    "allow-subscribe",
+    "allow-take-window-payload",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

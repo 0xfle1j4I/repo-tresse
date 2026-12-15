@@ -214,7 +214,7 @@ Deno.test("interface de bout en bout (simulation, WebKitWebDriver)", async (t) =
       await reset(session, main);
       const handle = await open(session, main, { kind: "reglages" });
       const tabs = await session.findAll("[role=tab]");
-      check(tabs.length === 5, `${tabs.length} onglets`);
+      check(tabs.length === 6, `${tabs.length} onglets`);
       for (const tab of tabs) {
         await session.click(tab);
         await audit(session, `reglages (${await session.text(tab)})`);

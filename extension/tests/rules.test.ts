@@ -7,6 +7,7 @@ import {
   DEFAULT_SETTINGS,
   type DownloadLike,
   extensionOf,
+  feedVideoUrl,
   formatSize,
   isListedSite,
   isMagnet,
@@ -117,6 +118,24 @@ Deno.test("EXT-08 n'analyse d'avance que les pages d'une vidéo précise", () =>
   assertEquals(isVideoPage("https://vimeo.com/123456"), true);
   assertEquals(isVideoPage("https://vimeo.com/"), false);
   assertEquals(isVideoPage("pas une adresse"), false);
+});
+
+Deno.test("EXT-26 sur le fil TikTok, le bouton désigne la vidéo affichée, pas l'accueil", () => {
+  const id = "7684393418373549345";
+  assertEquals(feedVideoUrl("https://www.tiktok.com/", `xgwrapper-0-${id}`), `https://www.tiktok.com/@/video/${id}`);
+  assertEquals(feedVideoUrl("https://www.tiktok.com/foryou?lang=fr", `xgwrapper-12-${id}`), `https://www.tiktok.com/@/video/${id}`);
+  assertEquals(feedVideoUrl("https://www.tiktok.com/explore", `xgwrapper-3-${id}`), `https://www.tiktok.com/@/video/${id}`);
+  // Page d'une vidéo précise : son adresse reste la bonne.
+  const page = `https://www.tiktok.com/@trynnab2.0/video/${id}?is_from_webapp=1`;
+  assertEquals(feedVideoUrl(page, "xgwrapper-0-7000000000000000001"), page);
+  // Lecteur inconnu ou identifiant mal formé : la page telle quelle.
+  assertEquals(feedVideoUrl("https://www.tiktok.com/", null), "https://www.tiktok.com/");
+  assertEquals(feedVideoUrl("https://www.tiktok.com/", "xgwrapper-0-123"), "https://www.tiktok.com/");
+  assertEquals(feedVideoUrl("https://www.tiktok.com/", `xgwrapper-0-${id}/../x`), "https://www.tiktok.com/");
+  assertEquals(feedVideoUrl("https://www.tiktok.com/", `player-${id}`), "https://www.tiktok.com/");
+  // Autres sites : jamais réécrits, même avec un lecteur du même nom.
+  assertEquals(feedVideoUrl("https://tiktok.com.exemple.test/", `xgwrapper-0-${id}`), "https://tiktok.com.exemple.test/");
+  assertEquals(feedVideoUrl("https://www.youtube.com/", `xgwrapper-0-${id}`), "https://www.youtube.com/");
 });
 
 Deno.test("EXT-09 reconnaît les sites d'une liste, sous-domaines compris", () => {

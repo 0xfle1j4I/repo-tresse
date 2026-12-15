@@ -68,14 +68,16 @@ jobs:
         run: cargo xtask behaviors
       - name: Types TypeScript à jour (contrat)
         run: cargo xtask types --check
+      - name: Version unique (Cargo.toml fait foi)
+        run: cargo xtask version --check
       - name: Outils d'audit (versions épinglées)
         run: cargo install --locked cargo-deny@0.20.2 cargo-audit@0.22.2
       - name: cargo deny (avis, licences, doublons, sources)
         run: cargo deny check
       - name: cargo audit
         run: cargo audit
-      - name: Script d'installation Linux (shellcheck)
-        run: shellcheck scripts/installer.sh
+      - name: Scripts d'installation Linux (shellcheck)
+        run: shellcheck scripts/installer.sh install.sh packaging/linux/archive.sh
 
   interface:
     runs-on: ubuntu-24.04

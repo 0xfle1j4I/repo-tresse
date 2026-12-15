@@ -45,17 +45,19 @@
 <style>
   .barre {
     display: flex;
-    gap: 1px;
+    gap: 2px;
     width: 100%;
-    height: 8px;
+    height: 6px;
   }
   .haute {
-    height: 16px;
+    height: 10px;
   }
   .segment {
     display: block;
     flex-basis: 0;
     min-width: 2px;
+    overflow: hidden;
+    border-radius: var(--rayon-pastille);
     background: var(--piste);
   }
   .rempli {

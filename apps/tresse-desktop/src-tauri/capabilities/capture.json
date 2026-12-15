@@ -12,8 +12,11 @@
     "allow-get-settings",
     "allow-confirm-download",
     "allow-cancel-pending",
+    "allow-find-same-address",
+    "allow-start-download",
     "allow-pause-download",
     "allow-open-window",
-    "allow-close-window"
+    "allow-close-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

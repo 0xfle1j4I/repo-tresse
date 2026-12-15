@@ -7,22 +7,42 @@ rien télécharger : `TRESSE_SIMULATION=demo` (téléchargements factices, rien 
 
 ## En bref
 
+Linux (PC 64 bits), installation ou mise à jour en une ligne :
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.sh | sh
+```
+
+`install.sh` choisit le paquet de la distribution (.deb avec apt, .rpm avec dnf) ou, ailleurs (Arch,
+Omarchy, openSUSE...), l'archive installée dans `~/.local` sans droits administrateur ; il compare le
+fichier au `SHA256SUMS` de la version avant d'installer. Relancer la même commande met à jour.
+Options, après `| sh -s --` : `--test` (version de test si elle est plus récente), `--archive`
+(archive dans `~/.local` même avec apt ou dnf), `--desinstaller` (réglages et téléchargements gardés).
+Il ne revient jamais à une version plus ancienne : une version de test installée reste jusqu'à la
+stable suivante.
+
+Windows 10 ou 11, dans PowerShell (installation pour vous seul, sans droits administrateur) :
+
+```powershell
+irm https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.ps1 | iex
+```
+
+`install.ps1` télécharge l'installateur de la version, compare son empreinte au `SHA256SUMS`, puis
+l'exécute sans questions ; Tresse doit être fermé. Version de test : `$env:TRESSE_TEST=1;` devant
+la commande. Mêmes règles que sous Linux : relancer met à jour, jamais de retour en arrière.
+
 | Système | Fichier | Installation |
 |---|---|---|
 | Windows 10 ou 11 | `Tresse_<version>_x64-setup.exe` | Double-clic. Installé pour vous seul, sans droits administrateur |
 | Windows, sans installation | `Tresse-<version>-portable.zip` | Extraire, puis lancer `tresse-desktop.exe` |
 | Debian, Ubuntu, Linux Mint | `Tresse_<version>_amd64.deb` | `sudo apt install ./Tresse_<version>_amd64.deb` |
 | Fedora | `Tresse-<version>-1.x86_64.rpm` | `sudo dnf install ./Tresse-<version>-1.x86_64.rpm` |
-| Arch, Omarchy, Manjaro | `packaging/arch/PKGBUILD` | `cd packaging/arch && makepkg -si` |
-| Autres | depuis les sources | `./scripts/installer.sh` |
+| Arch, Omarchy, Manjaro, autres | `Tresse-<version>-linux-x86_64.tar.gz` | `install.sh` (ci-dessus), dans `~/.local` |
+| Arch, depuis les sources | `packaging/arch/PKGBUILD` | `cd packaging/arch && makepkg -si` |
+| Autres processeurs | depuis les sources | `./scripts/installer.sh` |
 
-Les paquets se trouvent sur la page des versions (https://github.com/0xfle1j4I/repo-tresse/releases), ou en ligne
-de commande :
-
-```sh
-curl -fLO https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1/Tresse_0.1.1_amd64.deb -fLO https://github.com/0xfle1j4I/repo-tresse/releases/download/v0.1.1/SHA256SUMS
-sha256sum -c SHA256SUMS --ignore-missing
-```
+Les fichiers sont aussi sur la page des versions (https://github.com/0xfle1j4I/repo-tresse/releases),
+avec `SHA256SUMS` ; vérifier un fichier téléchargé à la main : `sha256sum -c SHA256SUMS --ignore-missing`.
 
 ## Windows
 
@@ -40,7 +60,11 @@ sha256sum -c SHA256SUMS --ignore-missing
 ## Linux
 
 - Le `.deb` et le `.rpm` installent eux-mêmes leurs dépendances : WebKitGTK 4.1, GTK 3 et
-  libayatana-appindicator (zone de notification).
+  libayatana-appindicator (zone de notification). Pour l'archive générique, `install.sh` vérifie ces
+  bibliothèques et lance la commande de la distribution s'il en manque (pacman, zypper, apt, dnf).
+- Archive générique : programme et hôte du navigateur dans `~/.local/bin`, extension dans
+  `~/.local/share/tresse-desktop/extension`, raccourci et icônes dans `~/.local/share` ; contenu
+  détaillé en tête de `packaging/linux/archive.sh`.
 - Tresse apparaît dans le menu des applications, rubrique Internet.
 - Zone de notification : il faut un hôte StatusNotifier. Xfce, Cinnamon, KDE et Waybar en ont un ;
   sous GNOME, il faut l'extension AppIndicator.
@@ -70,6 +94,7 @@ avant.
 |---|---|
 | Windows (installateur) | Lancer le nouveau `setup.exe`. Si Tresse est ouvert, l'installateur propose de le fermer ; "Désinstaller avant d'installer" (choix proposé) retire l'ancien programme, la case "Supprimer les données de l'application" reste décochée : ne pas la cocher |
 | Windows (portable) | Quitter Tresse, extraire la nouvelle archive au même endroit (dossier `Tresse-portable`) en remplaçant les fichiers ; `donnees\` est gardé |
+| Linux par `install.sh`, Windows par `install.ps1` | Relancer la même commande (`--test` ou `TRESSE_TEST` compris s'il avait servi) |
 | Debian, Ubuntu, Mint, Fedora | `sudo apt install ./Tresse_<version>_amd64.deb` ou `sudo dnf install ./Tresse-<version>-1.x86_64.rpm` |
 | Arch, Omarchy, Manjaro, Garuda | `git pull`, puis `cd packaging/arch && makepkg -si` |
 | Depuis les sources | `git pull`, puis `./scripts/installer.sh` : il ferme Tresse s'il est ouvert (après confirmation) et le relance à la fin |
@@ -147,7 +172,11 @@ Firefox 160, Chromium et Brave : "Relié à Tresse" dans les trois. L'extension 
 dans les boutiques (Chrome Web Store, Mozilla), le navigateur demande le mode développeur (Chromium)
 ou un module temporaire (Firefox) ; la publication la rendrait installable en un clic, comme IDM.
 Le chemin du fichier (ou du dossier) est copié, ou copiable par un bouton : dans le sélecteur de
-fichiers du navigateur, Ctrl+L puis Ctrl+V et Entrée évitent de descendre dans `/usr`.
+fichiers du navigateur, Ctrl+L puis Ctrl+V et Entrée évitent de descendre dans `/usr`. Sous Windows :
+même geste puis "Sélectionner un dossier" (famille Chromium) ; Firefox : Ctrl+V et Entrée dans "Nom
+du fichier" (Ctrl+L viserait la barre d'adresse, qui ouvrirait le fichier dans une autre
+application). Vérifié le 2026-12-15 dans une VM Windows 11 avec Edge, Chrome et Firefox 162 :
+"Relié à Tresse" dans les trois.
 Les paquets livrent l'extension avec l'application : `.deb` et `.rpm` dans
 `/usr/lib/Tresse/extension`, paquet Arch dans `/usr/share/tresse-desktop/extension` (depuis
 `pkgrel=2` : avant, l'extension manquait), installateur et archive portable Windows à côté du
@@ -156,7 +185,7 @@ programme. Rien à construire.
 L'extension confie à Tresse les fichiers que le navigateur s'apprête à télécharger (une fenêtre demande
 confirmation, le transfert commence déjà), ajoute le bouton "Télécharger cette vidéo" sur les lecteurs
 et les menus "Télécharger le lien / tous les liens". Navigateurs : Chrome, Edge, Brave, Chromium,
-Vivaldi (Firefox plus tard, ADR-0010). Les liens magnet et les fichiers .torrent restent au navigateur.
+Vivaldi, Firefox, LibreWolf. Les liens magnet et les fichiers .torrent restent au navigateur.
 
 1. Installer Tresse (paquet, ou `./scripts/installer.sh`) puis **le lancer une fois** : il déclare son
    hôte de messagerie native (`tresse-host`) aux navigateurs installés, et le refait à chaque démarrage.
@@ -201,14 +230,15 @@ remplacement de l'extension, retrait de l'ancien hôte natif).
 
 ## Publier une version (mainteneurs)
 
-1. Mettre la même version dans `apps/tresse-desktop/src-tauri/tauri.conf.json` et dans le
-   `Cargo.toml` racine (`[workspace.package]`).
+1. `cargo xtask version X.Y.Z` (ou `X.Y.Z-beta.N` pour une version de test) écrit la version
+   partout et date le CHANGELOG.
 2. Tester les paquets avant le tag : Actions > release > "Run workflow" (artefacts du run),
    installation sur une machine propre (recette Windows et Linux).
-3. Mettre les numéros des commandes du README et de "En bref" à jour, commiter, pousser `main`
-   puis l'étiquette `vX.Y.Z` ; le workflow `release` construit
-   les paquets sous Windows et Ubuntu 22.04, calcule `SHA256SUMS` et publie la version (marquée
-   "version d'essai").
+3. Commiter, puis `scripts/publier-public.sh "Tresse X.Y.Z" vX.Y.Z` ; le workflow `release`
+   construit les paquets sous Windows et Ubuntu 22.04 (archive Linux générique comprise), calcule
+   `SHA256SUMS` et publie la version : "Latest" pour une stable (celle de `install.sh` et
+   `install.ps1`), pre-release pour une version de test (`--test`). Le README ne porte aucun numéro
+   de version : rien d'autre à mettre à jour.
 
 Sans tag : Actions > release > "Run workflow" construit les paquets et les laisse 7 jours en
 artefacts du run, sans créer de version.

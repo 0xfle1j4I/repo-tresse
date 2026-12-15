@@ -23,3 +23,15 @@ export function parseAddresses(text: string): ParsedAddresses {
   const all = [...unique];
   return { addresses: all.slice(0, MAX_ADDRESSES), dropped: Math.max(0, all.length - MAX_ADDRESSES) };
 }
+
+/** Longueur d'une adresse remise à la fenêtre Ajouter (même borne que le backend, windows.rs). */
+const MAX_URL_LEN = 32 * 1024;
+
+/**
+ * Liens web d'un texte collé ou déposé sur la fenêtre principale (texte simple ou `text/uri-list`,
+ * dont les lignes de commentaire ne commencent pas par http) : http(s) seulement, distincts, dans
+ * l'ordre, `MAX_ADDRESSES` au plus.
+ */
+export function webLinks(text: string): string[] {
+  return parseAddresses(text).addresses.filter((word) => /^https?:\/\/[^/?#\s]/i.test(word) && word.length <= MAX_URL_LEN);
+}

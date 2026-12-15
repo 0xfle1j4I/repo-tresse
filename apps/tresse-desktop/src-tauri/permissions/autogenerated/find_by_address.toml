@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-find-by-address"
+description = "Enables the find_by_address command without any pre-configured scope."
+commands.allow = ["find_by_address"]
+
+[[permission]]
+identifier = "deny-find-by-address"
+description = "Denies the find_by_address command without any pre-configured scope."
+commands.deny = ["find_by_address"]

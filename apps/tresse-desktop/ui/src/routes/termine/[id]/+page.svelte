@@ -99,10 +99,12 @@
     <p class="discret" role="status">Chargement...</p>
   {/if}
 
+  {#snippet note()}
+    {#if download}<Button variant="discret" icon="dossier" onclick={openFolder}>Ouvrir le dossier</Button>{/if}
+  {/snippet}
   {#snippet actions()}
     <Button onclick={closeWindow}>Fermer</Button>
     {#if download}
-      <Button icon="dossier" onclick={openFolder}>Ouvrir le dossier</Button>
       <Button variant="principal" icon="ouvrir" onclick={() => open(false)}>Ouvrir</Button>
     {/if}
   {/snippet}
@@ -124,6 +126,7 @@
     gap: 14px;
     padding: 14px;
     border: 1px solid var(--separateur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
   }
   .marque {
@@ -132,6 +135,7 @@
     width: 40px;
     height: 40px;
     flex: none;
+    border-radius: 50%;
     background: var(--succes);
     color: var(--fond);
   }

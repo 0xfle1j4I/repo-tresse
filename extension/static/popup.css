@@ -1,13 +1,14 @@
-/* Identité de Tresse (docs/visual-style.md) : violet, angles nets, Inter. */
+/* Identité de Tresse (docs/visual-style.md) : palette A "Graphite et or", coins arrondis,
+   Bricolage Grotesque si elle est installée (l'extension n'embarque pas de police). */
 :root {
-  --fond: #f4f1ff;
+  --fond: #f4f4f5;
   --surface: #ffffff;
-  --separateur: #dcd5f0;
-  --texte: #090040;
-  --texte-discret: #5c5390;
-  --action: #471396;
-  --sur-action: #ffffff;
-  --accent: #8a1fd6;
+  --separateur: #dadde1;
+  --texte: #222831;
+  --texte-discret: #5d636c;
+  --action: #ffd369;
+  --sur-action: #222831;
+  --accent: #7a5a00;
   --succes: #1a7f4b;
   --attention: #7a5c00;
   --erreur: #c2183f;
@@ -16,17 +17,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --fond: #090040;
-    --surface: #14094f;
-    --separateur: #2a1c75;
-    --texte: #f4f1ff;
-    --texte-discret: #9d93c7;
-    --action: #ffcc00;
-    --sur-action: #090040;
-    --accent: #b13bff;
-    --succes: #2bd67b;
-    --attention: #ffcc00;
-    --erreur: #ff5c7a;
+    --fond: #1d2229;
+    --surface: #222831;
+    --separateur: #393e46;
+    --texte: #eeeeee;
+    --texte-discret: #9ca2ab;
+    --action: #ffd369;
+    --sur-action: #222831;
+    --accent: #ffd369;
+    --succes: #8bd49c;
+    --attention: #ffd369;
+    --erreur: #ff8f8f;
   }
 }
 
@@ -36,33 +37,34 @@ body {
   width: 360px;
   margin: 0;
   padding: 14px 16px;
-  font: 13px/1.4 "Inter", "Segoe UI", system-ui, sans-serif;
+  font: 13px/1.4 "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
   color: var(--texte);
 }
 
 body.options { width: auto; max-width: 640px; margin: 24px auto; padding: 0 16px; }
 
 header { display: flex; align-items: center; gap: 10px; }
-h1 { font-size: 15px; margin: 0; }
+h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; margin: 0; }
 h2 { font-size: 12px; margin: 16px 0 6px; color: var(--texte-discret); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 
-.status { margin: 12px 0; padding: 8px 10px; background: var(--fond); border-left: 3px solid var(--accent); }
+.status { margin: 12px 0; padding: 8px 12px; background: var(--fond); border: 1px solid var(--separateur); border-radius: 10px; }
 .status.ok { color: var(--succes); border-color: var(--succes); }
 .status.warn { color: var(--attention); border-color: var(--attention); }
 .status.error { color: var(--erreur); border-color: var(--erreur); }
 
 .option { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; cursor: pointer; }
-.option input { margin-top: 2px; accent-color: var(--action); }
+.option input { margin-top: 2px; accent-color: var(--accent); }
 
 button.primary {
   width: 100%;
   margin-top: 10px;
   padding: 9px;
   border: 0;
+  border-radius: 999px;
   color: var(--sur-action);
   background: var(--action);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 button.primary:disabled { opacity: .5; cursor: default; }
@@ -74,7 +76,7 @@ ul { list-style: none; padding: 0; margin: 0; }
 li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--separateur); }
 li .tag { min-width: 42px; font-weight: 600; color: var(--accent); }
 li .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-li button { border: 1px solid var(--separateur); background: var(--surface); color: var(--texte); padding: 4px 8px; font: inherit; cursor: pointer; }
+li button { border: 1px solid var(--separateur); border-radius: 999px; background: var(--surface); color: var(--texte); padding: 4px 10px; font: inherit; cursor: pointer; }
 
 .hint { color: var(--texte-discret); }
 
@@ -87,6 +89,7 @@ textarea, input[type=number] {
   font: inherit;
   padding: 8px;
   border: 1px solid var(--separateur);
+  border-radius: 8px;
   background: var(--surface);
   color: var(--texte);
 }

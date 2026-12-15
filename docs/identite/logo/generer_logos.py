@@ -10,11 +10,17 @@ from pathlib import Path
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
 
-INK = "#090040"
-DEEP = "#471396"
-VIOLET = "#B13BFF"
-YELLOW = "#FFCC00"
-LIGHT = "#F4F1FF"
+# Palette A "Graphite et or" (Color Hunt 222831 393e46 ffd369 eeeeee), refonte du 2026-12-14 ;
+# memes brins que l'interface (docs/visual-style.md).
+INK = "#222831"     # graphite : fond sombre, texte sur fond clair
+DEEP = "#393E46"    # ardoise
+GOLD = "#FFD369"    # or : brin 1 sur fond sombre
+SNOW = "#EEEEEE"    # neige : brin 2 sur fond sombre
+STEEL = "#8FA3B8"   # bleu acier : brin 3 sur fond sombre
+BRONZE = "#8A6500"  # brin 2 sur fond clair
+SLATE = "#5B6E85"   # brin 3 sur fond clair
+LIGHT = "#F4F4F5"   # fond clair
+SOMBRE = (GOLD, SNOW, STEEL)
 S3 = math.sqrt(3.0)
 
 
@@ -50,7 +56,7 @@ def svg(body, title, view=256, bg=None):
 PINWHEEL = {(0, 0): 0, (0, 1): 0, (0, 2): 1, (1, 1): 1, (2, 0): 2, (1, 0): 2}
 
 
-def morceaux(a=72.0, gap=0.84, colors=(VIOLET, YELLOW, LIGHT), up_fill=DEEP, view=256, scheme="bands"):
+def morceaux(a=72.0, gap=0.84, colors=SOMBRE, up_fill=DEEP, view=256, scheme="bands"):
     h = a * S3 / 2
     width = 3 * a
     x0 = (view - width) / 2
@@ -78,7 +84,7 @@ def morceaux(a=72.0, gap=0.84, colors=(VIOLET, YELLOW, LIGHT), up_fill=DEEP, vie
 
 
 # --- Piste A : chevrons tresses (losanges a 60 degres) + pointe ---------------------------
-def chevrons(a=40.0, gap=0.86, colors=(VIOLET, YELLOW, LIGHT), head=YELLOW, view=256):
+def chevrons(a=40.0, gap=0.86, colors=SOMBRE, head=GOLD, view=256):
     h = a * S3 / 2
     e1 = (a, 0.0)
     e2 = (a / 2, h)   # vers le bas a droite
@@ -104,7 +110,7 @@ def chevrons(a=40.0, gap=0.86, colors=(VIOLET, YELLOW, LIGHT), head=YELLOW, view
 
 
 # --- Piste B : tresse de trois brins (mot de tresse s1 s2^-1 s1) + pointe -------------------
-def brins(u=44.0, row=30.0, stroke=13.0, gapl=26.0, colors=(VIOLET, YELLOW, LIGHT), head=YELLOW, view=256):
+def brins(u=44.0, row=30.0, stroke=13.0, gapl=26.0, colors=SOMBRE, head=GOLD, view=256):
     word = [(0, True), (1, False), (0, True)]  # (position i, gauche par-dessus droite ?)
     xs = [view / 2 - u, view / 2, view / 2 + u]
     side = 2 * u + 30
@@ -151,7 +157,7 @@ def brins(u=44.0, row=30.0, stroke=13.0, gapl=26.0, colors=(VIOLET, YELLOW, LIGH
 
 
 # --- Figure : anneaux borromeens = fermeture de la tresse (s1 s2^-1)^3 ----------------------
-def borromeens(R=62.0, stroke=16.0, halo_w=30.0, halo=INK, colors=(VIOLET, YELLOW, LIGHT), view=256):
+def borromeens(R=62.0, stroke=16.0, halo_w=30.0, halo=INK, colors=SOMBRE, view=256):
     """Fermeture de la tresse (s1 s2^-1)^3 : chaque paire d'anneaux est non liee, les trois le sont.
 
     Relation cyclique voulue : 0 par-dessus 1, 1 par-dessus 2, 2 par-dessus 0, aux deux croisements.
@@ -192,18 +198,18 @@ def borromeens(R=62.0, stroke=16.0, halo_w=30.0, halo=INK, colors=(VIOLET, YELLO
     return "".join(parts)
 
 
-CLAIR = (VIOLET, DEEP, INK)  # sur fond clair : le jaune et le clair n'atteignent pas 3:1
+CLAIR = (INK, BRONZE, SLATE)  # sur fond clair : l'or et la neige n'atteignent pas 3:1
 TITRE = "Tresse : triangle de six morceaux en tourniquet"
 
 
 def lockup(colors, ink_text):
-    """Symbole + nom. Le texte reste un <text> : le vectoriser une fois Inter installe."""
+    """Symbole + nom. Le texte reste un <text> : le vectoriser une fois Bricolage Grotesque installee."""
     sym = morceaux(up_fill=None, scheme="pinwheel", colors=colors)
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 256" role="img" aria-labelledby="t">'
         f'<title id="t">Tresse</title>{sym}'
-        f'<text x="268" y="176" font-family="Inter, \'Segoe UI\', system-ui, sans-serif" font-size="150" '
-        f'font-weight="800" letter-spacing="-4" fill="{ink_text}">tresse</text></svg>\n'
+        f'<text x="268" y="176" font-family="\'Bricolage Grotesque\', \'Segoe UI\', system-ui, sans-serif" font-size="150" '
+        f'font-weight="800" letter-spacing="-4.5" fill="{ink_text}">tresse</text></svg>\n'
     )
 
 
@@ -212,10 +218,12 @@ def mono():
     return svg(body, "Tresse, symbole monochrome")
 
 
-def app_icon():
-    # Tuile carree (angles nets), symbole reduit uniformement de 15 % et recentre.
+def app_icon(view=256, radius=52):
+    # Tuile carree aux coins arrondis (exception de Tresse, refonte 2026-12), symbole reduit
+    # uniformement de 15 % et recentre.
     inner = morceaux(up_fill=None, scheme="pinwheel", a=61.0)
-    return svg(inner, "Tresse, icone de l'application", bg=INK)
+    tile = f'<rect width="{view}" height="{view}" rx="{radius}" fill="{INK}"/>'
+    return svg(tile + inner, "Tresse, icone de l'application")
 
 
 files = {
@@ -229,7 +237,7 @@ files = {
     "tresse-symbole-clair.svg": svg(morceaux(up_fill=None, scheme="pinwheel", colors=CLAIR), TITRE),
     "tresse-symbole-mono.svg": mono(),
     "tresse-icone-app.svg": app_icon(),
-    "tresse-horizontal-sombre.svg": lockup((VIOLET, YELLOW, LIGHT), LIGHT),
+    "tresse-horizontal-sombre.svg": lockup(SOMBRE, SNOW),
     "tresse-horizontal-clair.svg": lockup(CLAIR, INK),
     "figures/borromeens-sombre.svg": svg(borromeens(), "Anneaux borroméens, fermeture de la tresse (s1 s2^-1)^3", bg=INK),
     "figures/borromeens-clair.svg": svg(borromeens(halo=LIGHT, colors=CLAIR), "Anneaux borroméens, fermeture de la tresse (s1 s2^-1)^3", bg=LIGHT),

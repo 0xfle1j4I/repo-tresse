@@ -21,9 +21,15 @@ mod media;
 #[cfg(test)]
 mod media_tests;
 mod runner;
+mod schedule;
 #[cfg(test)]
 mod tests;
 mod transfers;
+mod updates;
+#[cfg(test)]
+mod updates_tests;
+
+pub use updates::release_page;
 
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
@@ -201,6 +207,8 @@ fn start_with<R: Runner>(
         closing: false,
         browser: (false, None),
         media: MediaState::default(),
+        scheduled: None,
+        updates: updates::Updates::default(),
         unsaved_import: summary.is_some(),
         import: summary,
         temp,
@@ -297,6 +305,8 @@ enum Internal {
         result: Result<Analysis, MediaFailure>,
         reply: Option<Reply<tresse_api::MediaInfo>>,
     },
+    /// Réponse de la liste des versions publiées (NEW-29).
+    Releases(Result<Vec<u8>, EngineError>),
     /// Fin du déplacement d'un fichier terminé.
     Moved {
         id: DownloadId,
@@ -325,6 +335,10 @@ struct Queue<R: Runner> {
     browser: (bool, Option<u64>),
     /// Vidéos : outils, analyses.
     media: MediaState,
+    /// Départ programmé de la file (NEW-28).
+    scheduled: Option<jiff::Timestamp>,
+    /// Vérification des nouvelles versions (NEW-29).
+    updates: updates::Updates,
     /// Données d'IDM-REA reprises à ce démarrage (récapitulatif de `getInfo`).
     import: Option<ImportSummary>,
     /// Reprise d'IDM-REA pas encore enregistrée en base (fait au premier tour de l'acteur).
@@ -406,10 +420,16 @@ impl<R: Runner> Queue<R> {
         if std::mem::take(&mut self.unsaved_import) {
             self.save_import().await;
         }
+        self.load_schedule().await;
+        self.load_updates().await;
         let mut ticker = tokio::time::interval(TICK);
         ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
         loop {
             let next_retry = self.next_retry();
+            let next_schedule = self
+                .scheduled
+                .map(|at| schedule::wake_at(at, jiff::Timestamp::now()));
+            let next_update = self.updates.due();
             let transferring = self.entries.iter().any(Entry::is_transferring);
             tokio::select! {
                 command = commands.recv() => match command {
@@ -424,6 +444,10 @@ impl<R: Runner> Queue<R> {
                 },
                 Some(message) = internal.recv() => self.on_internal(message).await,
                 () = sleep_until(next_retry), if next_retry.is_some() => self.on_retry_due(),
+                () = sleep_until(next_schedule), if next_schedule.is_some() => {
+                    self.on_schedule_due().await;
+                }
+                () = sleep_until(next_update), if next_update.is_some() => self.on_update_due(),
                 _ = ticker.tick(), if transferring => self.emit_progress(),
             }
         }
@@ -456,6 +480,17 @@ impl<R: Runner> Queue<R> {
             Command::PauseAll(reply) => answer(reply, Ok(self.pause_all().await)),
             Command::Remove(request, reply) => answer(reply, self.remove(&request).await),
             Command::MissingFiles(reply) => self.missing_files(reply),
+            Command::FindByAddress(request, reply) => {
+                answer(reply, self.find_by_address(&request));
+            }
+            Command::FindSameAddress(IdRequest { id }, reply) => {
+                answer(reply, self.find_same_address(&id));
+            }
+            Command::GetSchedule(reply) => answer(reply, Ok(self.schedule())),
+            Command::CheckUpdate(request, reply) => self.check_update(&request, reply),
+            Command::SetSchedule(request, reply) => {
+                answer(reply, self.set_schedule(&request).await);
+            }
             Command::Confirm(request, reply) => self.confirm(request, reply).await,
             Command::CancelPending(IdRequest { id }, reply) => {
                 answer(reply, self.cancel_pending(&id).await);

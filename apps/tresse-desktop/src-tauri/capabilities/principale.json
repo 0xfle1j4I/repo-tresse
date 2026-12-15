@@ -7,6 +7,8 @@
   ],
   "permissions": [
     "allow-get-info",
+    "allow-check-update",
+    "allow-open-update-page",
     "allow-list-downloads",
     "allow-get-download",
     "allow-add-download",
@@ -16,6 +18,8 @@
     "allow-pause-all",
     "allow-remove-download",
     "allow-list-missing-files",
+    "allow-get-schedule",
+    "allow-set-schedule",
     "allow-open-file",
     "allow-open-folder",
     "allow-get-settings",
@@ -23,6 +27,7 @@
     "allow-get-browser-status",
     "allow-simulate-browser-request",
     "allow-subscribe",
-    "allow-open-window"
+    "allow-open-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

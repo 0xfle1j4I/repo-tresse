@@ -88,6 +88,13 @@ pub struct Settings {
     /// toujours posée) ; absent : non.
     #[serde(default)]
     pub record_origin_url: bool,
+    /// Cherche une nouvelle version une fois par jour au plus (NEW-29, ajout compatible du
+    /// 2026-12-15) ; absent : oui.
+    #[serde(default = "yes")]
+    pub check_updates: bool,
+    /// Propose aussi les versions de test (`vX.Y.Z-beta.N`) ; absent : non.
+    #[serde(default)]
+    pub test_versions: bool,
     /// Thème de l'interface.
     pub theme: ThemePreference,
 }
@@ -249,4 +256,9 @@ pub struct BrowserStatus {
     /// Dernier message reçu de l'extension (RFC 3339).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_contact: Option<String>,
+}
+
+/// Valeur par défaut d'un réglage activé.
+const fn yes() -> bool {
+    true
 }

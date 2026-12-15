@@ -9,8 +9,9 @@ use std::time::Duration;
 use tokio::sync::mpsc::UnboundedSender;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
+use tresse_core::HttpUrl;
 use tresse_core::SpeedLimit;
-use tresse_engine::{Engine, EngineError, Finished, Job, Update};
+use tresse_engine::{Engine, EngineError, Finished, Job, RequestContext, Update};
 use tresse_media::arguments::{DownloadSpec, PageHeaders};
 use tresse_media::info::Analysis;
 use tresse_media::install::{InstallProgress, install_missing};
@@ -62,6 +63,13 @@ pub(crate) trait Runner: Send + Sync + 'static {
         updates: UnboundedSender<MediaUpdate>,
         cancel: CancellationToken,
     ) -> impl Future<Output = Result<Finished, MediaFailure>> + Send + 'static;
+
+    /// Petit document lu en mémoire, `limit` octets au plus (versions publiées, NEW-29).
+    fn fetch_document(
+        &self,
+        url: HttpUrl,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<u8>, EngineError>> + Send + 'static;
 }
 
 /// Outils vidéo de l'application : dossier, manifeste compilé, système.
@@ -126,6 +134,20 @@ impl Runner for Real {
         self.engine.limiter().set(limit);
     }
 
+    fn fetch_document(
+        &self,
+        url: HttpUrl,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<u8>, EngineError>> + Send + 'static {
+        let engine = self.engine.clone();
+        async move {
+            let body = engine
+                .fetch_document(&RequestContext::new(url), limit)
+                .await?;
+            Ok(body.to_vec())
+        }
+    }
+
     fn tools(&self) -> Option<ToolsReport> {
         self.media.as_ref().map(|media| media.report())
     }
@@ -168,7 +190,8 @@ impl Runner for Real {
                 .paths()
                 .ok_or_else(super::media::tools_missing)?;
             let headers = PageHeaders::default();
-            let request = AnalysisRequest::new(&job.url, job.scope, &headers, job.cookies);
+            let mut request = AnalysisRequest::new(&job.url, job.scope, &headers, job.cookies);
+            request.timeout = job.timeout;
             ytdlp::analyze(&tools, &media.work_dir, &request, &cancel).await
         }
     }

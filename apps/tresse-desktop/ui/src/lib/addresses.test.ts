@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_ADDRESSES, parseAddresses } from './addresses';
+import { MAX_ADDRESSES, parseAddresses, webLinks } from './addresses';
 
 describe('parseAddresses', () => {
   it('prend une adresse par ligne ou par mot, sans blancs ni doublons', () => {
@@ -19,5 +19,20 @@ describe('parseAddresses', () => {
     expect(parsed.addresses).toHaveLength(MAX_ADDRESSES);
     expect(parsed.addresses[0]).toBe('https://a.org/0');
     expect(parsed.dropped).toBe(5);
+  });
+});
+
+describe('webLinks', () => {
+  it('garde les liens http(s) d\'un texte collé ou déposé', () => {
+    expect(webLinks('voir https://exemple.org/a.zip et ftp://x.org/b')).toEqual(['https://exemple.org/a.zip']);
+    expect(webLinks('# commentaire de text/uri-list\r\nhttps://a.org/1\r\nHTTP://B.org/2\r\nhttps://a.org/1')).toEqual([
+      'https://a.org/1',
+      'HTTP://B.org/2',
+    ]);
+  });
+  it('rien pour un texte sans lien ou un lien sans hôte', () => {
+    expect(webLinks('bonjour')).toEqual([]);
+    expect(webLinks('https:// https:///chemin javascript:alert(1)')).toEqual([]);
+    expect(webLinks(`https://a.org/${'x'.repeat(40_000)}`)).toEqual([]);
   });
 });

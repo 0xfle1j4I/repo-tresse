@@ -57,6 +57,12 @@ Statut : v0 (brouillon), à relire ensemble. Les types sont dans la crate `tress
 | `startAll` / `pauseAll` | - | `{ affected }` | 3 |
 | `removeDownload` | `{ id, files: "keep" \| "deleteCompleted" }` | `{}` | 3 |
 | `listMissingFiles` | - | `{ ids }` : terminés dont le fichier n'est plus sur le disque (supprimé ou déplacé hors de Tresse) ; un fichier invérifiable (droits) compte comme présent (NEW-25, ajouté le 2026-12-02, compatible) | 9 |
+| `findByAddress` | `{ urls }` (200 au plus ; une adresse invalide est ignorée) | `{ found: [{ url, download }] }` : pour chaque adresse déjà dans la liste, le téléchargement le plus récent, captures en attente exclues ; `url` telle que demandée (NEW-27, ajouté le 2026-12-14, compatible) | 9 |
+| `getSchedule` | - | `{ at? }` : départ programmé de la file (RFC 3339, UTC), absent = aucun (NEW-28, ajouté le 2026-12-14, compatible) | 9 |
+| `setSchedule` | `{ at? }` (RFC 3339, à venir, une semaine au plus ; absent = annuler) | `{ at? }` ; à l'heure dite, tout repart comme `startAll` et la programmation s'efface ; gardée au redémarrage, oubliée si elle est passée pendant que Tresse était fermé (NEW-28, compatible) | 9 |
+| `checkUpdate` | `{ now? }` (`false` si absent) | `{ current, checkedAt?, available? }` ; `available = { version, test }` : version publiée plus récente que `current`, selon `testVersions` ; `now` interroge la liste des versions (erreur `unavailable` si elle est injoignable ou illisible), sinon le dernier résultat connu, gardé au redémarrage (NEW-29, ajouté le 2026-12-15, compatible) | 9 |
+| `openUpdatePage` | - | `{}` ; ouvre dans le navigateur la page de la version `available` (adresse reconstruite par le backend, aucune adresse venue de l'interface) ; `notFound` si aucune version n'est annoncée (NEW-29, compatible) | 9 |
+| `findSameAddress` | `{ id }` (capture en attente) | `{ found }` : le plus récent des autres téléchargements de la même adresse, au plus un (NEW-27, ajouté le 2026-12-14, compatible) | 9 |
 | `confirmDownload` | `{ id, saveDir?, fileName? }` (téléchargement capturé en attente) | `DownloadSnapshot` | 3 |
 | `cancelPending` | `{ id }` | `{}` (fichiers partiels supprimés) | 3 |
 | `moveDownload` | `{ id, saveDir, fileName? }` | `DownloadSnapshot` | 3 |
@@ -90,6 +96,8 @@ Statut : v0 (brouillon), à relire ensemble. Les types sont dans la crate `tress
 | `activateRequested` | `{}` | seconde instance lancée : ramener la fenêtre au premier plan |
 | `toolsProgress` | `{ component, index, count, downloaded, total? }` | installation des outils vidéo |
 | `settingsChanged` | `{ settings: Settings }` | réglages modifiés ailleurs (CLI, autre fenêtre) |
+| `scheduleChanged` | `{ at? }` | départ programmé modifié, annulé ou passé (NEW-28, ajouté le 2026-12-14, compatible) |
+| `updateAvailable` | `{ update: { version, test } }` | version plus récente trouvée par une vérification ; une fois par version et par session (NEW-29, ajouté le 2026-12-15, compatible) |
 
 ## 6. Types principaux (v0)
 
@@ -174,6 +182,10 @@ Vidéos en mode réel (phase 5, ajout compatible du 2026-12-01, `apiVersion` inc
 - `qualities` : `best`, puis les hauteurs jusqu'à la plus grande disponible, puis `mp3` et `m4a` ;
   libellés d'IDM-REA ("Full HD (1080p)"...) ; `estimatedBytes` calculé pour le format proposé par
   défaut (`mediaCompatibility` des réglages). Playlist : toutes les hauteurs, sans estimation.
+- `qualitiesByFormat` (ajout compatible du 2026-12-14, `apiVersion` inchangée) : `{ compatible,
+  bestQuality }`, les qualités et tailles de chaque format, pour que la fenêtre suive le choix du
+  format. En `compatible`, les hauteurs s'arrêtent à la plus grande disponible en H.264 (yt-dlp prend
+  d'abord le H.264 : une 4K en AV1 seulement donnerait du 1080p) ; sans H.264, toutes les hauteurs.
 - `installTools` répond une fois les outils installés ; sous Linux, si ffmpeg manque (il vient de la
   distribution), erreur `toolsMissing` qui le dit. `getToolsStatus` : `installing` pendant
   l'installation ; version `système` pour le ffmpeg de la distribution.
@@ -199,6 +211,12 @@ Démarrage avec le système (phase 7, ajout compatible du 2026-12-01) : `Setting
 (booléen, `false` si absent). L'application de bureau crée ou retire l'entrée de session à chaque
 changement (mode réel seulement) ; lancée par la session (argument `--demarrage`), elle n'affiche pas
 sa fenêtre principale.
+
+Nouvelles versions (NEW-29, ajout compatible du 2026-12-15) : `Settings.checkUpdates` (booléen, `true`
+si absent : vérification automatique au plus une fois par jour, sur l'API de GitHub du dépôt public) et
+`Settings.testVersions` (booléen, `false` si absent : versions `X.Y.Z-beta.N` et pré-versions proposées).
+Changer `testVersions` relance une vérification une minute plus tard. La simulation n'interroge rien
+(`checkUpdate` y répond sans version disponible).
 
 ## 7. Exemples
 

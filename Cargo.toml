@@ -25,7 +25,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99" # version épinglée dans rust-toolchain.toml ; aucune autre n'est testée
 publish = false
@@ -88,15 +88,15 @@ clipboard-win = { version = "5.4.3", default-features = false, features = ["std"
 proptest = "1.12.0"
 tempfile = "3.27.0"
 # Crates internes : chemin ET version (sans version, cargo deny les compte comme des jokers).
-tresse-api = { path = "crates/tresse-api", version = "0.1.0" }
-tresse-core = { path = "crates/tresse-core", version = "0.1.0" }
-tresse-store = { path = "crates/tresse-store", version = "0.1.0" }
-tresse-engine = { path = "crates/tresse-engine", version = "0.1.0" }
-tresse-ipc = { path = "crates/tresse-ipc", version = "0.1.0" }
-tresse-media = { path = "crates/tresse-media", version = "0.1.0" }
-tresse-sys = { path = "crates/tresse-sys", version = "0.1.0" }
-tresse-testkit = { path = "crates/tresse-testkit", version = "0.1.0" }
-tresse-service = { path = "crates/tresse-service", version = "0.1.0" }
+tresse-api = { path = "crates/tresse-api", version = "0.2.0" }
+tresse-core = { path = "crates/tresse-core", version = "0.2.0" }
+tresse-store = { path = "crates/tresse-store", version = "0.2.0" }
+tresse-engine = { path = "crates/tresse-engine", version = "0.2.0" }
+tresse-ipc = { path = "crates/tresse-ipc", version = "0.2.0" }
+tresse-media = { path = "crates/tresse-media", version = "0.2.0" }
+tresse-sys = { path = "crates/tresse-sys", version = "0.2.0" }
+tresse-testkit = { path = "crates/tresse-testkit", version = "0.2.0" }
+tresse-service = { path = "crates/tresse-service", version = "0.2.0" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -140,6 +140,8 @@ pub(super) fn settings_to_api(settings: &Settings) -> api::Settings {
         show_failure_window: settings.show_failure_window,
         start_with_system: settings.start_with_system,
         record_origin_url: settings.record_origin_url,
+        check_updates: settings.check_updates,
+        test_versions: settings.test_versions,
         theme: match settings.theme {
             Theme::System => api::ThemePreference::System,
             Theme::Dark => api::ThemePreference::Dark,
@@ -181,6 +183,8 @@ pub(super) fn settings_from_api(settings: &api::Settings) -> Result<Settings, ap
         monitor_clipboard: Some(settings.monitor_clipboard),
         start_with_system: Some(settings.start_with_system),
         record_origin_url: Some(settings.record_origin_url),
+        check_updates: Some(settings.check_updates),
+        test_versions: Some(settings.test_versions),
         auto_retry: Some(settings.auto_retry),
         max_retries: Some(i64::from(settings.max_retries)),
         start_before_confirmation: Some(settings.start_before_confirmation),
@@ -240,7 +244,20 @@ const fn quality_label(quality: MediaQuality) -> &'static str {
     }
 }
 
-/// Résultat d'une analyse pour l'interface ; tailles estimées pour le format proposé par défaut.
+fn quality_choices(analysis: &Analysis, compatibility: Compatibility) -> Vec<api::QualityChoice> {
+    analysis
+        .offers(compatibility)
+        .into_iter()
+        .map(|offer| api::QualityChoice {
+            quality: quality_to_api(offer.quality),
+            label: quality_label(offer.quality).to_owned(),
+            estimated_bytes: offer.estimated_bytes,
+        })
+        .collect()
+}
+
+/// Résultat d'une analyse pour l'interface : `qualities` pour le format proposé par défaut,
+/// `qualitiesByFormat` pour les deux.
 pub(super) fn media_info_to_api(
     analysis: &Analysis,
     compatibility: Compatibility,
@@ -249,15 +266,11 @@ pub(super) fn media_info_to_api(
         title: analysis.title.clone(),
         site: analysis.page_url.host().to_owned(),
         duration_seconds: analysis.duration_seconds.and_then(whole_seconds),
-        qualities: analysis
-            .offers(compatibility)
-            .into_iter()
-            .map(|offer| api::QualityChoice {
-                quality: quality_to_api(offer.quality),
-                label: quality_label(offer.quality).to_owned(),
-                estimated_bytes: offer.estimated_bytes,
-            })
-            .collect(),
+        qualities: quality_choices(analysis, compatibility),
+        qualities_by_format: Some(api::QualitiesByFormat {
+            compatible: quality_choices(analysis, Compatibility::Compatible),
+            best_quality: quality_choices(analysis, Compatibility::BestQuality),
+        }),
         playlist: analysis.is_playlist.then(|| api::PlaylistInfo {
             title: analysis.title.clone(),
             entries: analysis

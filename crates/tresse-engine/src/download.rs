@@ -43,9 +43,13 @@ impl Default for EngineOptions {
             max_failures: 8,
             sync: SyncPolicy {
                 every: Duration::from_secs(2),
-                bytes: 64 * 1024 * 1024,
+                // 256 Mio (PERF-01/02, 2026-12-15) : moins de `sync_data` coûteux sur btrfs
+                // chiffré ; au pire 256 Mio à recevoir de nouveau après une panne.
+                bytes: 256 * 1024 * 1024,
             },
-            queue: 64,
+            // 4 blocs par téléchargement (PERF-03, 2026-12-15) : 3 x 8 connexions passent de 175 à
+            // 59 Mio, débit inchangé (`docs/perf.md`).
+            queue: 4,
         }
     }
 }
@@ -194,6 +198,36 @@ impl Engine {
     /// Sonde seule (classement d'un lien, fenêtre de capture).
     pub async fn probe(&self, request: &RequestContext) -> Result<RemoteFile, EngineError> {
         probe::probe(&self.http, request).await
+    }
+
+    /// Petit document lu en mémoire (liste des versions publiées, NEW-29) : réponse 200 exigée,
+    /// `limit` octets au plus (au-delà, `TooLarge` sans lire la suite). Même client que les
+    /// téléchargements : proxy et agent de Tresse, TLS vérifié.
+    pub async fn fetch_document(
+        &self,
+        request: &RequestContext,
+        limit: usize,
+    ) -> Result<bytes::Bytes, EngineError> {
+        let mut fetched = self.http.get(request, &HeaderMap::new()).await?;
+        let status = fetched.response.status();
+        if status != StatusCode::OK {
+            return Err(EngineError::Http {
+                status: status.as_u16(),
+            });
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = fetched
+            .response
+            .chunk()
+            .await
+            .map_err(EngineError::Network)?
+        {
+            if body.len().saturating_add(chunk.len()) > limit {
+                return Err(EngineError::TooLarge);
+            }
+            body.extend_from_slice(&chunk);
+        }
+        Ok(body.into())
     }
 
     /// Télécharge ; `cancel` met en pause (la progression durable est publiée avant le retour).

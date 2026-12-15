@@ -4,6 +4,8 @@
   // le dossier changent), Plus tard le met en pause sans rien perdre, Annuler le supprime.
   // Échap ne fait rien ici : annuler efface ce qui est déjà reçu, ce doit être un choix explicite.
   // Fermer la fenêtre sans choisir vaut Plus tard (géré par le backend, `windows.rs`).
+  // Même adresse déjà dans la liste (NEW-27) : "Reprendre celui-ci" relance l'existant et retire la
+  // capture, au lieu d'un doublon.
   import { onMount } from 'svelte';
   import { api, toApiError } from '#lib/api/client.ts';
   import Button from '#lib/components/Button.svelte';
@@ -11,7 +13,7 @@
   import SegmentBar from '#lib/components/SegmentBar.svelte';
   import Window from '#lib/components/Window.svelte';
   import { formatBytes, formatSpeed } from '#lib/format.ts';
-  import { CATEGORY_LABELS, isExecutable } from '#lib/labels.ts';
+  import { CATEGORY_LABELS, detailLine, isExecutable, statusText } from '#lib/labels.ts';
   import { connect, downloads, loadBasics, loadDownload } from '#lib/stores/app.svelte.ts';
   import type { DownloadSnapshot, StartMode } from '#lib/types.ts';
   import { closeWindow, trackAlone } from '#lib/windows.ts';
@@ -24,6 +26,8 @@
   let notice = $state<string | null>(null);
   let name = $state('');
   let folder = $state('');
+  /** Téléchargement de la même adresse déjà dans la liste (le plus récent). */
+  let existing = $state<DownloadSnapshot | null>(null);
 
   const download = $derived(downloads.get(params.id));
   const started = $derived(download !== undefined && download.downloadedBytes > 0);
@@ -49,6 +53,7 @@
     if (pending) {
       name = pending.fileName ?? pending.displayName;
       folder = pending.saveDir;
+      existing = (await api.findSameAddress(pending.id).catch(() => null))?.found[0]?.download ?? null;
     }
     loaded = true;
     await connect();
@@ -72,6 +77,22 @@
       const confirmed = await api.confirm({ id: download.id, ...changes(download) });
       if (mode === 'paused') await api.pause(confirmed.id);
       else await trackAlone([confirmed], 'now');
+      await closeWindow();
+    } catch (error) {
+      notice = toApiError(error).message;
+      busy = false;
+    }
+  }
+
+  /** Relance le téléchargement déjà présent (s'il est en pause ou en échec) et retire la capture. */
+  async function resumeExisting(): Promise<void> {
+    if (!download || !existing || busy) return;
+    busy = true;
+    notice = null;
+    try {
+      const resumed = existing.status === 'paused' || existing.status === 'failed' ? await api.start(existing.id) : existing;
+      await api.cancelPending(download.id);
+      await trackAlone([resumed], 'now');
       await closeWindow();
     } catch (error) {
       notice = toApiError(error).message;
@@ -117,10 +138,21 @@
     {#if started}
       <div class="avance">
         <SegmentBar {download} />
-        <p class="discret">
+        <p class="discret chiffres">
           Déjà reçu : {formatBytes(download.downloadedBytes)}{download.speedBytesPerSecond ? ` · ${formatSpeed(download.speedBytesPerSecond)}` : ''}.
           Déjà commencé : rien n'est perdu.
         </p>
+      </div>
+    {/if}
+
+    {#if existing}
+      <div class="deja" role="status">
+        <p><Icon name="info" /> <span>{existing.status === 'completed' ? 'Déjà téléchargé' : 'Déjà dans la liste'} : {statusText(existing, Date.now(), false).toLocaleLowerCase('fr')}, {detailLine(existing, false)}.</span></p>
+        {#if existing.status === 'completed'}
+          <p class="discret">Télécharger en fait une nouvelle copie.</p>
+        {:else}
+          <Button icon="reprendre" disabled={busy} onclick={resumeExisting}>Reprendre celui-ci</Button>
+        {/if}
       </div>
     {/if}
 
@@ -169,7 +201,22 @@
     gap: 14px;
     padding: 14px;
     border: 1px solid var(--separateur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
+  }
+  .deja {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--separateur));
+    border-radius: var(--rayon-carte);
+  }
+  .deja p {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
   }
   .icone {
     display: grid;
@@ -177,6 +224,7 @@
     width: 40px;
     height: 40px;
     flex: none;
+    border-radius: var(--rayon-champ);
     background: var(--surface-haute);
     color: var(--accent);
   }

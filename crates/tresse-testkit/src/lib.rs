@@ -170,6 +170,10 @@ impl FakeServer {
         let accept = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
                 accept_shared.0.connections.fetch_add(1, Ordering::SeqCst);
+                // Comme nginx et Apache en keep-alive : sans TCP_NODELAY, l'algorithme de Nagle et
+                // l'accusé de réception retardé ajoutent des dizaines de millisecondes à chaque
+                // requête sur une connexion réutilisée (mesuré sur B-05).
+                let _ = stream.set_nodelay(true);
                 let shared = Arc::clone(&accept_shared);
                 tokio::spawn(async move {
                     let service = service_fn(move |request| {

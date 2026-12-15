@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
-  // Bouton à angles nets : principal (jaune signal / violet profond), secondaire, discret, danger.
+  // Bouton en pastille : principal (or), secondaire (contour), discret (sans contour), danger.
   let {
     variant = 'secondaire',
     icon,
@@ -33,9 +33,10 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    min-height: 32px;
-    padding: 0 12px;
+    min-height: var(--hauteur-controle);
+    padding: 0 16px;
     border: 1px solid var(--bordure-controle);
+    border-radius: var(--rayon-pastille);
     background: transparent;
     color: var(--texte);
     font-weight: 500;
@@ -46,12 +47,10 @@
     background: var(--action);
     border-color: var(--action);
     color: var(--sur-action);
-    font-weight: 600;
+    font-weight: 700;
   }
   .secondaire {
-    background: var(--action-2);
-    border-color: var(--action-2);
-    color: var(--sur-action-2);
+    color: var(--texte);
   }
   .discret {
     border-color: transparent;
@@ -62,8 +61,13 @@
     color: var(--erreur);
   }
   .bouton:disabled {
-    opacity: 0.45;
+    border-color: var(--separateur);
+    background: transparent;
+    color: var(--texte-discret);
     cursor: default;
+  }
+  .discret:disabled {
+    border-color: transparent;
   }
   @media (hover: hover) and (pointer: fine) {
     .bouton:not(:disabled):hover {

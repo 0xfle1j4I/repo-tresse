@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-find-same-address"
+description = "Enables the find_same_address command without any pre-configured scope."
+commands.allow = ["find_same_address"]
+
+[[permission]]
+identifier = "deny-find-same-address"
+description = "Denies the find_same_address command without any pre-configured scope."
+commands.deny = ["find_same_address"]

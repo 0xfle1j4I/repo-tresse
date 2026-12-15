@@ -4,7 +4,9 @@
   // Ctrl+A, Échap. Clavier : flèches (Maj : étendre), Début/Fin, Entrée, Suppr, Espace. Clic droit,
   // touche Menu ou Maj+F10 : menu des actions sur la sélection (NEW-26).
   import type { SvelteSet } from 'svelte/reactivity';
-  import { formatBytes, formatDate, formatDuration, formatFullDate, formatPercent, formatSpeed } from '#lib/format.ts';
+  import { formatDate, formatDuration, formatFullDate, formatSpeed } from '#lib/format.ts';
+  import { detailLine, showsBar } from '#lib/labels.ts';
+  import { appearance } from '#lib/stores/appearance.svelte.ts';
   import type { DownloadSnapshot } from '#lib/types.ts';
   import Icon from './Icon.svelte';
   import SegmentBar from './SegmentBar.svelte';
@@ -12,6 +14,7 @@
 
   let {
     items,
+    live,
     selection,
     focused = $bindable(),
     missing,
@@ -22,6 +25,8 @@
     onmenu,
   }: {
     items: DownloadSnapshot[];
+    /** Instantané à jour d'une ligne rendue : `items` ne change pas à chaque tick de progression. */
+    live: (id: string) => DownloadSnapshot | undefined;
     /** Identifiants choisis (modifiés sur place). */
     selection: SvelteSet<string>;
     /** Ligne courante (clavier, double-clic, dossier). */
@@ -36,9 +41,11 @@
     onmenu: (x: number, y: number) => void;
   } = $props();
 
-  const ROW = 36;
+  /** Hauteur fixe (liste virtualisée) : nom, puis site et taille, puis barre pour ce qui avance ;
+   *  plus serrée en densité compacte (Réglages > Apparence). */
+  const ROW = $derived(appearance.current.density === 'compacte' ? 44 : 56);
   /** En-tête collé en haut de la grille : il couvre le haut de la zone visible. */
-  const HEADER = 32;
+  const HEADER = 34;
   const OVERSCAN = 8;
   let scrollTop = $state(0);
   let height = $state(400);
@@ -229,8 +236,6 @@
       />
     </span>
     <span role="columnheader">Nom</span>
-    <span role="columnheader" class="droite">Taille</span>
-    <span role="columnheader">Progression</span>
     <span role="columnheader" class="droite">Vitesse</span>
     <span role="columnheader" class="droite">Reste</span>
     <span role="columnheader">État</span>
@@ -238,8 +243,10 @@
   </div>
   <div class="defilement">
     <div class="hauteur" style:height="{items.length * ROW}px">
-      {#each visible as download, offset (download.id)}
+      {#each visible as row, offset (row.id)}
+        {@const download = live(row.id) ?? row}
         {@const index = first + offset}
+        {@const absent = missing.has(download.id)}
         <div
           class="ligne"
           class:choisie={selection.has(download.id)}
@@ -250,23 +257,23 @@
           aria-rowindex={index + 2}
           aria-selected={selection.has(download.id)}
           style:transform="translateY({index * ROW}px)"
+          style:height="{ROW}px"
         >
           <span role="gridcell" class="case">
             <!-- La grille garde le focus (clavier) : la case ne le prend pas au clic. -->
             <input type="checkbox" tabindex="-1" aria-label="Sélectionner {download.displayName}" checked={selection.has(download.id)} onmousedown={(event) => event.preventDefault()} />
           </span>
-          <span role="gridcell" class="nom" title={download.displayName}>
-            <Icon name={download.category} />
-            <span class="texte">{download.displayName}</span>
+          <span role="gridcell" class="fichier">
+            <span class="vignette"><Icon name={download.category} /></span>
+            <span class="lignes">
+              <span class="nom" title={download.displayName}>{download.displayName}</span>
+              <span class="detail">{detailLine(download, absent)}</span>
+              {#if showsBar(download)}<SegmentBar {download} />{/if}
+            </span>
           </span>
-          <span role="gridcell" class="droite">{download.totalBytes === undefined ? '?' : formatBytes(download.totalBytes)}</span>
-          <span role="gridcell" class="progression">
-            <SegmentBar {download} />
-            <span class="pourcent">{formatPercent(download.downloadedBytes, download.totalBytes)}</span>
-          </span>
-          <span role="gridcell" class="droite">{download.status === 'downloading' ? formatSpeed(download.speedBytesPerSecond) : '-'}</span>
-          <span role="gridcell" class="droite">{download.status === 'downloading' ? formatDuration(download.etaSeconds) : '-'}</span>
-          <span role="gridcell" class="etat"><StatusPill {download} {now} missing={missing.has(download.id)} /></span>
+          <span role="gridcell" class="droite">{download.status === 'downloading' ? formatSpeed(download.speedBytesPerSecond) : ''}</span>
+          <span role="gridcell" class="droite">{download.status === 'downloading' ? formatDuration(download.etaSeconds) : ''}</span>
+          <span role="gridcell" class="etat"><StatusPill {download} {now} missing={absent} /></span>
           <span role="gridcell" class="droite discret" title={formatFullDate(download.createdAt)}>{formatDate(download.createdAt, new Date(now))}</span>
         </div>
       {/each}
@@ -289,12 +296,12 @@
   }
   .ligne {
     display: grid;
-    grid-template-columns: 18px minmax(180px, 1fr) 76px 168px 84px 56px minmax(140px, 200px) 88px;
+    grid-template-columns: 18px minmax(180px, 1fr) 80px 52px 160px 60px;
     align-items: center;
     gap: 12px;
-    height: 36px;
-    padding: 0 16px;
-    border-bottom: 1px solid var(--separateur);
+    box-sizing: border-box;
+    padding: 0 12px;
+    border-radius: var(--rayon-carte);
     white-space: nowrap;
   }
   .entete {
@@ -302,13 +309,16 @@
     top: 0;
     z-index: 1;
     flex: none;
-    height: 32px;
+    height: 34px;
+    margin: 0 8px;
+    border-radius: 0;
+    border-bottom: 1px solid var(--separateur);
     background: var(--surface);
   }
   .entete span {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 500;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--texte-discret);
   }
@@ -321,51 +331,95 @@
   }
   .hauteur .ligne {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 8px;
+    right: 8px;
     top: 0;
     cursor: default;
   }
+  /* Séparateur fin entre deux lignes, effacé autour de la ligne choisie (fond arrondi). */
+  .hauteur .ligne::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 0;
+    height: 1px;
+    background: var(--separateur);
+    opacity: 0.6;
+  }
   .choisie {
     background: var(--surface-haute);
-    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .hauteur .choisie::after {
+    opacity: 0;
   }
   .courante {
-    outline: 1px dotted var(--texte-discret);
+    outline: 1px dashed var(--texte-discret);
     outline-offset: -2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .hauteur .ligne:not(.choisie):hover {
+      background: color-mix(in srgb, var(--surface-haute) 55%, transparent);
+    }
   }
   .case {
     display: flex;
     align-items: center;
   }
-  .case input {
-    margin: 0;
-  }
-  .nom {
+  .fichier {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     min-width: 0;
-    font-weight: 500;
   }
-  .nom :global(.icone) {
-    color: var(--texte-discret);
+  .vignette {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--rayon-champ);
+    background: var(--surface-haute);
+    color: var(--texte-doux);
   }
-  .texte {
+  .choisie .vignette {
+    background: var(--surface);
+  }
+  .lignes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .nom,
+  .detail {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .progression {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  .nom {
+    font-weight: 600;
+    color: var(--texte);
   }
-  .pourcent {
-    width: 40px;
-    flex: none;
-    text-align: right;
+  .detail {
     font-size: 12px;
+    line-height: 16px;
     color: var(--texte-discret);
+  }
+  .lignes :global(.barre) {
+    height: 4px;
+    margin-top: 3px;
+  }
+  :global([data-densite='compacte']) .lignes {
+    gap: 0;
+  }
+  :global([data-densite='compacte']) .lignes :global(.barre) {
+    margin-top: 2px;
+  }
+  :global([data-densite='compacte']) .vignette {
+    width: 28px;
+    height: 28px;
   }
   .etat {
     min-width: 0;
@@ -376,6 +430,6 @@
   }
   .discret {
     color: var(--texte-discret);
-    font-size: 13px;
+    font-size: 12px;
   }
 </style>

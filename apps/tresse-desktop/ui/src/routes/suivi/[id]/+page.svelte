@@ -1,6 +1,7 @@
 <script lang="ts">
-  // Fenêtre de suivi (UI-01) : progression par segment, vitesse, temps restant, reprise possible,
-  // Pause/Reprendre, Ouvrir le dossier, Masquer. À la fin, le backend la remplace par "Terminé".
+  // Fenêtre de suivi (UI-01) : grand pourcentage, une voie par segment (les brins de la tresse),
+  // vitesse, temps restant, reprise possible, Pause/Reprendre, Ouvrir le dossier, Masquer. À la fin,
+  // le backend la remplace par "Terminé".
   import { onMount } from 'svelte';
   import { api, toApiError } from '#lib/api/client.ts';
   import Button from '#lib/components/Button.svelte';
@@ -25,6 +26,17 @@
   const resumable = $derived(download !== undefined && ['paused', 'failed'].includes(download.status));
   const transferring = $derived(download?.status === 'downloading');
   const connections = $derived(new Set(download?.segments?.map((s) => s.connection) ?? []).size);
+  /** "81 %" -> "81" en très grand ; vide si la taille est inconnue. */
+  const percent = $derived(download ? formatPercent(download.downloadedBytes, download.totalBytes).replace(' %', '') : '');
+  /** Segments dans l'ordre du fichier, avec leur avancement. */
+  const lanes = $derived(
+    [...(download?.segments ?? [])]
+      .sort((a, b) => a.start - b.start)
+      .map((s) => {
+        const length = s.end - s.start + 1;
+        return { ...s, length, fill: length > 0 ? Math.min(100, (s.downloaded / length) * 100) : 100, strand: ((s.connection - 1) % 3) + 1 };
+      }),
+  );
 
   onMount(() => {
     void start();
@@ -51,37 +63,31 @@
 
 <Window
   title={download?.displayName ?? 'Suivi du téléchargement'}
-  subtitle={download ? `Depuis ${download.sourceHost}` : undefined}
+  subtitle={download
+    ? `Depuis ${download.sourceHost} · ${download.unencrypted ? 'connexion non chiffrée (http)' : 'connexion chiffrée'}${download.localNetwork ? ', réseau local' : ''}`
+    : undefined}
   onescape={closeWindow}
 >
   {#if download}
-    <div class="progression">
-      <SegmentBar {download} tall />
+    <div class="tete">
+      {#if percent}
+        <p class="grand chiffres">{percent}<span>%</span></p>
+      {/if}
+      <dl class="mesures">
+        <div>
+          <dt>Reçu</dt>
+          <dd class="chiffres">
+            {formatBytes(download.downloadedBytes)}{#if download.totalBytes !== undefined}<span class="sur">{` sur ${formatBytes(download.totalBytes)}`}</span>{/if}
+          </dd>
+        </div>
+        <div><dt>Vitesse</dt><dd class="chiffres">{transferring ? formatSpeed(download.speedBytesPerSecond) : '-'}</dd></div>
+        <div><dt>Reste</dt><dd class="chiffres">{transferring ? formatDuration(download.etaSeconds) : '-'}</dd></div>
+      </dl>
       <div class="etat">
+        {#if download.status === 'downloading' && download.statusDetail}<span class="etape">{download.statusDetail}</span>{/if}
         <StatusPill {download} {now} />
-        <span class="pourcent">{formatPercent(download.downloadedBytes, download.totalBytes)}</span>
       </div>
     </div>
-
-    <dl class="details">
-      <div><dt>Taille</dt><dd>{download.totalBytes === undefined ? 'inconnue' : formatBytes(download.totalBytes)}</dd></div>
-      <div><dt>Reçu</dt><dd>{formatBytes(download.downloadedBytes)}</dd></div>
-      <div><dt>Vitesse</dt><dd>{transferring ? formatSpeed(download.speedBytesPerSecond) : '-'}</dd></div>
-      <div><dt>Temps restant</dt><dd>{transferring ? formatDuration(download.etaSeconds) : '-'}</dd></div>
-      <div>
-        <dt>Connexion</dt>
-        <dd>{download.unencrypted ? 'non chiffrée (http)' : 'chiffrée'}{download.localNetwork ? ', réseau local' : ''}</dd>
-      </div>
-      <div>
-        <dt>Reprise</dt>
-        <dd>{download.resumable ? 'possible' : 'impossible (serveur)'}</dd>
-      </div>
-      <div>
-        <dt>Connexions</dt>
-        <dd>{download.kind === 'media' ? 'vidéo (flux du site)' : connections > 0 ? connections : '-'}</dd>
-      </div>
-    </dl>
-    <p class="dossier"><span class="libelle">Dossier</span> <span class="mono">{download.saveDir}</span></p>
 
     {#if download.failure && (download.status === 'failed' || download.status === 'retrying')}
       <div class="echec" role="alert">
@@ -91,32 +97,31 @@
       </div>
     {/if}
 
-    {#if download.segments && download.segments.length > 0}
-      <div class="segments">
-        <table>
-          <caption class="libelle">{countLabel(download.segments.length, 'segment', 'segments')}</caption>
-          <thead>
-            <tr>
-              <th scope="col">Connexion</th>
-              <th scope="col">Plage</th>
-              <th scope="col" class="droite">Reçu</th>
-              <th scope="col" class="droite">%</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each download.segments as segment (segment.start)}
-              {@const length = segment.end - segment.start + 1}
-              <tr>
-                <td><i class="brin brin-{((segment.connection - 1) % 3) + 1}"></i> {segment.connection}</td>
-                <td class="mono">{formatBytes(segment.start)} - {formatBytes(segment.end + 1)}</td>
-                <td class="droite">{formatBytes(segment.downloaded)} / {formatBytes(length)}</td>
-                <td class="droite">{formatPercent(segment.downloaded, length)}</td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+    {#if lanes.length > 0}
+      <section class="voies" aria-labelledby="titre-voies">
+        <p class="entete-voies">
+          <span class="libelle" id="titre-voies">{countLabel(connections, 'connexion tressée', 'connexions tressées')}</span>
+          <span class="discret">{countLabel(lanes.length, 'segment', 'segments')}</span>
+        </p>
+        <ol>
+          {#each lanes as lane (lane.start)}
+            <li title="{formatBytes(lane.start)} - {formatBytes(lane.end + 1)} : {formatBytes(lane.downloaded)} sur {formatBytes(lane.length)}">
+              <span class="numero"><span class="visuellement-cache">Connexion </span>{lane.connection}</span>
+              <span class="piste" aria-hidden="true"><span class="rempli brin-{lane.strand}" style:width="{lane.fill}%"></span></span>
+              <span class="avance chiffres">{lane.fill >= 100 ? 'fini' : `${Math.floor(lane.fill)} %`}</span>
+            </li>
+          {/each}
+        </ol>
+      </section>
+    {:else}
+      <SegmentBar {download} tall />
     {/if}
+
+    <dl class="faits">
+      <div><dt>Reprise</dt><dd>{download.resumable ? 'possible après une coupure ou un redémarrage' : 'impossible (le serveur ne la permet pas)'}</dd></div>
+      {#if download.kind === 'media'}<div><dt>Source</dt><dd>vidéo, flux du site</dd></div>{/if}
+      <div><dt>Dossier</dt><dd class="mono">{download.saveDir}</dd></div>
+    </dl>
 
     {#if notice}
       <p class="erreur" role="alert"><Icon name="alerte" /> <span>{notice}</span></p>
@@ -127,10 +132,12 @@
     <p class="discret" role="status">Chargement...</p>
   {/if}
 
-  {#snippet actions()}
+  {#snippet note()}
     {#if download}
       <Button variant="discret" icon="dossier" onclick={() => act(() => api.openFolder({ id: download.id }))}>Ouvrir le dossier</Button>
     {/if}
+  {/snippet}
+  {#snippet actions()}
     <Button onclick={closeWindow}>{download ? 'Masquer' : 'Fermer'}</Button>
     {#if download && running}
       <Button variant="principal" icon="pause" onclick={() => act(() => api.pause(download.id))}>Pause</Button>
@@ -143,59 +150,143 @@
 </Window>
 
 <style>
-  .progression {
-    display: grid;
-    gap: 8px;
-  }
-  .etat {
+  .tete {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px 32px;
   }
-  .pourcent {
-    font-size: 18px;
-    font-weight: 600;
-  }
-  .details {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-    gap: 10px 16px;
+  .grand {
     margin: 0;
-    padding: 12px 14px;
-    border: 1px solid var(--separateur);
-    background: var(--surface);
+    font-size: 52px;
+    line-height: 48px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
   }
-  .details div {
+  .grand span {
+    margin-left: 4px;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  .mesures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0 0 4px;
+  }
+  .mesures div,
+  .faits div {
     display: grid;
     align-content: start;
     gap: 2px;
   }
-  dt {
-    font-size: 12px;
-    line-height: 16px;
+  .mesures dt {
+    font-size: 11px;
+    line-height: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--texte-discret);
   }
-  dd {
+  .mesures dd {
     margin: 0;
-    font-weight: 500;
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 700;
   }
-  .dossier {
+  .sur {
+    font-weight: 400;
+    color: var(--texte-doux);
+  }
+  .etat {
     display: flex;
-    align-items: baseline;
+    align-items: center;
     gap: 10px;
+    margin: 0 0 4px auto;
+  }
+  .etape {
+    color: var(--texte-doux);
+  }
+  .voies {
+    display: grid;
+    gap: 6px;
+  }
+  .entete-voies {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 0;
+  }
+  ol {
+    display: grid;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 22px 1fr 44px;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+  .numero {
+    color: var(--texte-discret);
+  }
+  .piste {
+    height: 6px;
+    overflow: hidden;
+    border-radius: var(--rayon-pastille);
+    background: var(--piste);
+  }
+  .rempli {
+    display: block;
+    height: 100%;
+    border-radius: var(--rayon-pastille);
+  }
+  .brin-1 {
+    background: var(--brin-1);
+  }
+  .brin-2 {
+    background: var(--brin-2);
+  }
+  .brin-3 {
+    background: var(--brin-3);
+  }
+  .avance {
+    text-align: right;
+    color: var(--texte-doux);
+  }
+  .faits {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-top: 10px;
+    border-top: 1px solid var(--separateur);
+  }
+  .faits div {
+    grid-template-columns: 72px 1fr;
+    gap: 12px;
+  }
+  .faits dt {
+    color: var(--texte-discret);
+  }
+  .faits dd {
     margin: 0;
     overflow-wrap: anywhere;
   }
-  .dossier .mono {
+  .faits .mono {
     font-size: 12px;
-    color: var(--texte-doux);
   }
   .echec {
     display: grid;
     gap: 4px;
     padding: 10px 14px;
     border: 1px solid var(--erreur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
   }
   .echec p {
@@ -210,51 +301,6 @@
   }
   .conseil {
     color: var(--texte-doux);
-  }
-  .segments {
-    max-height: 220px;
-    overflow-y: auto;
-    border: 1px solid var(--separateur);
-    background: var(--surface);
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  caption {
-    padding: 8px 10px 4px;
-    text-align: left;
-  }
-  th,
-  td {
-    padding: 4px 10px;
-    text-align: left;
-    border-top: 1px solid var(--separateur);
-    white-space: nowrap;
-  }
-  th {
-    font-weight: 500;
-    color: var(--texte-discret);
-  }
-  .droite {
-    text-align: right;
-  }
-  .brin {
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    margin-right: 6px;
-  }
-  .brin-1 {
-    background: var(--brin-1);
-  }
-  .brin-2 {
-    background: var(--brin-2);
-  }
-  .brin-3 {
-    background: var(--brin-3);
-    outline: 1px solid var(--bordure-controle);
   }
   .discret {
     margin: 0;

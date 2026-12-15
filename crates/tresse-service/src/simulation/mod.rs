@@ -16,10 +16,10 @@ use tokio::time::{Instant, MissedTickBehavior};
 use tresse_api::{
     API_VERSION, Affected, AnalysisScope, ApiError, AppInfo, BackendEvent, BackendMode,
     BrowserStatus, CaptureSource, Category, Compatibility, ConfirmRequest, DownloadId,
-    DownloadKind, DownloadSnapshot, DownloadStatus, ErrorCode, IdRequest, LinkItem, ListPage,
-    MediaInfo, MediaQuality, MissingFiles, MoveRequest, Platform, PlaylistEntry, PlaylistInfo,
-    QualityChoice, RemoveRequest, Settings, SimulatedRequest, StartMode, Subtitles,
-    ThemePreference, ToolState, ToolStatus, ToolsStatus,
+    DownloadKind, DownloadSnapshot, DownloadStatus, ErrorCode, FoundDownloads, IdRequest, LinkItem,
+    ListPage, MediaInfo, MediaQuality, MissingFiles, MoveRequest, Platform, PlaylistEntry,
+    PlaylistInfo, QualitiesByFormat, QualityChoice, RemoveRequest, Schedule, Settings,
+    SimulatedRequest, StartMode, Subtitles, ThemePreference, ToolState, ToolStatus, ToolsStatus,
 };
 
 use crate::handle::{CaptureRequest, Command, Reply, ServiceHandle, Subscription};
@@ -74,6 +74,8 @@ struct Simulation {
     install: Option<ToolsInstall>,
     rng: Rng,
     counter: u64,
+    /// Départ programmé, gardé tel quel (la simulation ne le déclenche pas).
+    schedule: Option<String>,
 }
 
 fn answer<T>(reply: Reply<T>, value: Result<T, ApiError>) {
@@ -100,6 +102,8 @@ fn default_settings(root: &std::path::Path) -> Settings {
         show_progress_window: true,
         start_with_system: false,
         record_origin_url: false,
+        check_updates: true,
+        test_versions: false,
         show_completed_window: true,
         show_failure_window: true,
         theme: ThemePreference::System,
@@ -131,6 +135,7 @@ impl Simulation {
             install: None,
             rng: Rng::new(config.seed),
             counter,
+            schedule: None,
         }
     }
 
@@ -151,6 +156,21 @@ impl Simulation {
                 now = ticker.tick() => self.tick(now),
             }
         }
+    }
+
+    fn schedule(&self) -> Schedule {
+        Schedule {
+            at: self.schedule.clone(),
+        }
+    }
+
+    /// Départ programmé : gardé et annoncé, jamais déclenché en simulation.
+    fn set_schedule(&mut self, at: Option<String>) -> Schedule {
+        self.schedule = at;
+        self.emit(BackendEvent::ScheduleChanged {
+            at: self.schedule.clone(),
+        });
+        self.schedule()
     }
 
     fn emit(&self, event: BackendEvent) {
@@ -270,6 +290,23 @@ impl Simulation {
             Command::Remove(request, reply) => answer(reply, self.remove(&request)),
             // Rien n'est écrit sur le disque en simulation : aucun fichier ne peut disparaître.
             Command::MissingFiles(reply) => answer(reply, Ok(MissingFiles { ids: Vec::new() })),
+            // Les éléments simulés ne gardent pas leur adresse : jamais de doublon repéré.
+            Command::FindByAddress(_, reply) | Command::FindSameAddress(_, reply) => {
+                answer(reply, Ok(FoundDownloads { found: Vec::new() }));
+            }
+            Command::GetSchedule(reply) => answer(reply, Ok(self.schedule())),
+            // Simulation : aucune liste de versions interrogée, l'application est à jour (NEW-29).
+            Command::CheckUpdate(_, reply) => answer(
+                reply,
+                Ok(tresse_api::UpdateStatus {
+                    current: env!("CARGO_PKG_VERSION").to_owned(),
+                    checked_at: None,
+                    available: None,
+                }),
+            ),
+            Command::SetSchedule(request, reply) => {
+                answer(reply, Ok(self.set_schedule(request.at)));
+            }
             Command::Confirm(request, reply) => answer(reply, self.confirm(&request)),
             Command::CancelPending(IdRequest { id }, reply) => {
                 answer(reply, self.cancel_pending(&id));
@@ -850,7 +887,7 @@ fn estimate(quality: MediaQuality, seconds: u64) -> u64 {
 fn analyze(url: &str, scope: AnalysisScope) -> Result<MediaInfo, ApiError> {
     let parsed = parse_http_url(url)?;
     let duration = 600 + fnv1a(url) % 2400;
-    let qualities = [
+    let qualities: Vec<QualityChoice> = [
         (MediaQuality::P2160, "2160p (4K)"),
         (MediaQuality::P1440, "1440p"),
         (MediaQuality::P1080, "1080p"),
@@ -882,6 +919,15 @@ fn analyze(url: &str, scope: AnalysisScope) -> Result<MediaInfo, ApiError> {
         title: "Conférence Rust 2026, épisode 7 (VF)".to_owned(),
         site: parsed.host,
         duration_seconds: Some(duration),
+        qualities_by_format: Some(QualitiesByFormat {
+            // Comme sur YouTube : pas de H.264 au-delà du 1080p.
+            compatible: qualities
+                .iter()
+                .filter(|q| !matches!(q.quality, MediaQuality::P2160 | MediaQuality::P1440))
+                .cloned()
+                .collect(),
+            best_quality: qualities.clone(),
+        }),
         qualities,
         playlist,
     })

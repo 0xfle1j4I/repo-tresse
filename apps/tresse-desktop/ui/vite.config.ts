@@ -20,5 +20,7 @@ export default defineConfig({
   build: { assetsInlineLimit: 0 },
   clearScreen: false,
   server: { host: '127.0.0.1', port: 5173, strictPort: true },
-  test: { include: ['src/**/*.test.ts'], environment: 'node' },
+  // Tests sous Node, mais code compilé pour le navigateur (comme dans l'application) : la
+  // compilation serveur de Svelte n'exécute aucun effet (tests de réactivité des stores).
+  test: { include: ['src/**/*.test.ts'], environment: './src/test/client-environment.ts' },
 });

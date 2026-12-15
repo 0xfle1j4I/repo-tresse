@@ -21,14 +21,15 @@ use std::path::Path;
 pub use events::{BackendEvent, CaptureSource, LinkItem, WindowPayload};
 pub use media::{
     AnalysisScope, Compatibility, MediaInfo, MediaOptions, MediaQuality, PlaylistEntry,
-    PlaylistInfo, QualityChoice, Subtitles,
+    PlaylistInfo, QualitiesByFormat, QualityChoice, Subtitles,
 };
 pub use requests::{
-    AddMediaRequest, AddRequest, Affected, AnalyzeRequest, ClassifyRequest, ClassifyResult,
-    ConfirmRequest, IdRequest, LinkKind, ListFilter, ListPage, ListRequest, MissingFiles,
-    MoveRequest, OpenConfirmation, OpenFileRequest, OpenFolderRequest, OpenWindowRequest,
-    RemoveFiles, RemoveRequest, SimulateRequest, SimulatedRequest, StartMode, StatusFilter,
-    UpdateSettingsRequest, WindowKind,
+    AddMediaRequest, AddRequest, Affected, AnalyzeRequest, AvailableUpdate, CheckUpdateRequest,
+    ClassifyRequest, ClassifyResult, ConfirmRequest, FindByAddressRequest, FoundDownload,
+    FoundDownloads, IdRequest, LinkKind, ListFilter, ListPage, ListRequest, MAX_FIND_ADDRESSES,
+    MissingFiles, MoveRequest, OpenConfirmation, OpenFileRequest, OpenFolderRequest,
+    OpenWindowRequest, RemoveFiles, RemoveRequest, Schedule, ScheduleRequest, SimulateRequest,
+    SimulatedRequest, StartMode, StatusFilter, UpdateSettingsRequest, UpdateStatus, WindowKind,
 };
 pub use settings::{
     AppInfo, BackendMode, BrowserFamily, BrowserStatus, CookieBrowser, ExtensionSetup,
@@ -70,6 +71,12 @@ pub fn export_typescript(out_dir: &Path) -> Result<(), ts_rs::ExportError> {
     OpenFolderRequest::export_all(&cfg)?;
     Affected::export_all(&cfg)?;
     MissingFiles::export_all(&cfg)?;
+    FindByAddressRequest::export_all(&cfg)?;
+    FoundDownloads::export_all(&cfg)?;
+    ScheduleRequest::export_all(&cfg)?;
+    Schedule::export_all(&cfg)?;
+    CheckUpdateRequest::export_all(&cfg)?;
+    UpdateStatus::export_all(&cfg)?;
     UpdateSettingsRequest::export_all(&cfg)?;
     ToolsStatus::export_all(&cfg)?;
     BrowserStatus::export_all(&cfg)?;

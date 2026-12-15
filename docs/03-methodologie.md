@@ -277,7 +277,8 @@ Ordre d'arrêt (délai global 5 s) :
    puis URL), type (page web ?).
 4. Plan des segments (pur, `tresse-core`) ; vérification de l'espace disque ; préallocation du `.part`.
 5. N connexions (HTTP/1.1, une connexion TCP chacune) ; chaque bloc reçu va à l'écrivain (canal borné).
-6. L'écrivain écrit à la bonne position, regroupe les blocs contigus, et toutes les 2 s ou 64 Mio :
+6. L'écrivain écrit à la bonne position, regroupe les blocs contigus, et toutes les 2 s ou 256 Mio (64 Mio
+   jusqu'au 2026-12-15, voir `docs/perf.md`) :
    `sync_data` PUIS envoi de l'état des segments au `Store` (P8).
 7. Connexion libre -> découpage dynamique du segment actif le plus long (ENG-06).
 8. Fin : tous les segments complets -> `set_len` -> `sync_all` -> réservation du nom final
@@ -1149,7 +1150,7 @@ Une optimisation qui complique le code arrive avec sa mesure avant/après dans l
 ### 8.3 Leviers connus (à appliquer seulement mesure à l'appui)
 - Taille des blocs de lecture (64 Kio par défaut) et regroupement des écritures (>= 1 Mio contigu).
 - Capacité du canal connexion -> écrivain (8 blocs par connexion).
-- Fréquence de `sync_data` (2 s ou 64 Mio).
+- Fréquence de `sync_data` (2 s ou 256 Mio depuis le 2026-12-15 ; 64 Mio avant).
 - Réservation des blocs sous Linux (`fs4`).
 - Allocateur `mimalloc` : seulement si le profil montre que l'allocation domine.
 

@@ -3,9 +3,10 @@
 use tokio::sync::{broadcast, mpsc, oneshot};
 use tresse_api::{
     AddMediaRequest, AddRequest, Affected, AnalyzeRequest, ApiError, AppInfo, BackendEvent,
-    BrowserStatus, ClassifyRequest, ClassifyResult, ConfirmRequest, DownloadSnapshot, ErrorCode,
-    IdRequest, ListPage, ListRequest, MediaInfo, MissingFiles, MoveRequest, RemoveRequest,
-    Settings, SimulateRequest, ToolsStatus, UpdateSettingsRequest,
+    BrowserStatus, CheckUpdateRequest, ClassifyRequest, ClassifyResult, ConfirmRequest,
+    DownloadSnapshot, ErrorCode, FindByAddressRequest, FoundDownloads, IdRequest, ListPage,
+    ListRequest, MediaInfo, MissingFiles, MoveRequest, RemoveRequest, Schedule, ScheduleRequest,
+    Settings, SimulateRequest, ToolsStatus, UpdateSettingsRequest, UpdateStatus,
 };
 
 /// Réponse attendue par le demandeur.
@@ -29,6 +30,11 @@ pub(crate) enum Command {
     PauseAll(Reply<Affected>),
     Remove(RemoveRequest, Reply<()>),
     MissingFiles(Reply<MissingFiles>),
+    FindByAddress(FindByAddressRequest, Reply<FoundDownloads>),
+    FindSameAddress(IdRequest, Reply<FoundDownloads>),
+    GetSchedule(Reply<Schedule>),
+    SetSchedule(ScheduleRequest, Reply<Schedule>),
+    CheckUpdate(CheckUpdateRequest, Reply<UpdateStatus>),
     Confirm(ConfirmRequest, Reply<DownloadSnapshot>),
     CancelPending(IdRequest, Reply<()>),
     Move(MoveRequest, Reply<DownloadSnapshot>),
@@ -178,6 +184,37 @@ impl ServiceHandle {
     /// `listMissingFiles` (NEW-25)
     pub async fn missing_files(&self) -> Result<MissingFiles, ApiError> {
         self.call(Command::MissingFiles).await
+    }
+
+    /// `findByAddress` (NEW-27)
+    pub async fn find_by_address(
+        &self,
+        request: FindByAddressRequest,
+    ) -> Result<FoundDownloads, ApiError> {
+        self.call(|r| Command::FindByAddress(request, r)).await
+    }
+
+    /// `getSchedule` (NEW-28)
+    pub async fn schedule(&self) -> Result<Schedule, ApiError> {
+        self.call(Command::GetSchedule).await
+    }
+
+    /// `setSchedule` (NEW-28)
+    pub async fn set_schedule(&self, request: ScheduleRequest) -> Result<Schedule, ApiError> {
+        self.call(|r| Command::SetSchedule(request, r)).await
+    }
+
+    /// `checkUpdate` (NEW-29)
+    pub async fn check_update(
+        &self,
+        request: CheckUpdateRequest,
+    ) -> Result<UpdateStatus, ApiError> {
+        self.call(|r| Command::CheckUpdate(request, r)).await
+    }
+
+    /// `findSameAddress` (NEW-27)
+    pub async fn find_same_address(&self, request: IdRequest) -> Result<FoundDownloads, ApiError> {
+        self.call(|r| Command::FindSameAddress(request, r)).await
     }
 
     /// `confirmDownload`

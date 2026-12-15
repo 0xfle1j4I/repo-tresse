@@ -127,8 +127,9 @@
     display: flex;
     flex-direction: column;
     min-width: 220px;
-    padding: 4px 0;
-    border: 1px solid var(--bordure-controle);
+    padding: 6px;
+    border: 1px solid var(--separateur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
     outline: none;
   }
@@ -137,9 +138,10 @@
     grid-template-columns: 16px 1fr auto;
     align-items: center;
     gap: 10px;
-    min-height: 30px;
-    padding: 0 12px;
+    min-height: 32px;
+    padding: 0 10px;
     border: 0;
+    border-radius: var(--rayon-champ);
     background: transparent;
     color: var(--texte);
     font: inherit;
@@ -152,7 +154,6 @@
   button:focus {
     background: var(--surface-haute);
     outline: none;
-    box-shadow: inset 3px 0 0 var(--accent);
   }
   button:disabled {
     color: var(--texte-discret);
@@ -168,7 +169,7 @@
   }
   .trait {
     height: 1px;
-    margin: 4px 0;
+    margin: 4px 6px;
     background: var(--separateur);
   }
 </style>

@@ -4,29 +4,37 @@
   // ou nomme le champ refusé (`fields`), que l'on montre dans son onglet.
   import { onMount, tick } from 'svelte';
   import { api, toApiError } from '#lib/api/client.ts';
+  import { type Appearance, cleanFontName, type Density, type FontChoice, sameAppearance, TEXT_SIZES } from '#lib/appearance.ts';
+  import { copyText } from '#lib/clipboard.ts';
+  import { extensionSteps } from '#lib/extension-steps.ts';
   import Button from '#lib/components/Button.svelte';
   import Icon from '#lib/components/Icon.svelte';
+  import Segmented from '#lib/components/Segmented.svelte';
   import Window from '#lib/components/Window.svelte';
   import { formatBytes, formatDate } from '#lib/format.ts';
   import { app, applyTheme, connect, loadBasics } from '#lib/stores/app.svelte.ts';
+  import { applyAppearance, loadAppearance, saveAppearance } from '#lib/stores/appearance.svelte.ts';
   import type {
     BackendEvent,
     BrowserStatus,
+    Compatibility,
     CookieBrowser,
     ExtensionSetup,
     InstalledBrowser,
     MediaQuality,
     Settings,
+    ThemePreference,
     ToolState,
     ToolsStatus,
   } from '#lib/types.ts';
   import { closeWindow } from '#lib/windows.ts';
 
-  type Tab = 'general' | 'connexions' | 'videos' | 'navigateur' | 'fenetres';
+  type Tab = 'general' | 'apparence' | 'connexions' | 'videos' | 'navigateur' | 'fenetres';
   type NumberKey = 'maxConcurrentDownloads' | 'connectionsPerDownload' | 'maxRetries';
 
   const TABS: readonly { id: Tab; label: string }[] = [
     { id: 'general', label: 'Général' },
+    { id: 'apparence', label: 'Apparence' },
     { id: 'connexions', label: 'Connexions' },
     { id: 'videos', label: 'Vidéos' },
     { id: 'navigateur', label: 'Navigateur' },
@@ -40,7 +48,28 @@
     connectionsPerDownload: 'connexions',
     maxRetries: 'connexions',
     speedLimitBytesPerSecond: 'connexions',
+    customFont: 'apparence',
   };
+
+  const FONTS = [
+    { value: 'tresse', label: 'Bricolage Grotesque' },
+    { value: 'systeme', label: 'Police du système' },
+    { value: 'autre', label: 'Autre' },
+  ] as const satisfies readonly { value: FontChoice; label: string }[];
+  const SIZES = TEXT_SIZES.map((size) => ({ value: String(size), label: `${size} %` }));
+  const DENSITIES = [
+    { value: 'confort', label: 'Confort' },
+    { value: 'compacte', label: 'Compacte' },
+  ] as const satisfies readonly { value: Density; label: string }[];
+  const FORMATS = [
+    { value: 'compatible', label: 'MP4 · lu partout' },
+    { value: 'bestQuality', label: 'MKV · qualité maximale' },
+  ] as const satisfies readonly { value: Compatibility; label: string }[];
+  const THEMES = [
+    { value: 'system', label: 'Comme le système' },
+    { value: 'light', label: 'Clair' },
+    { value: 'dark', label: 'Sombre' },
+  ] as const satisfies readonly { value: ThemePreference; label: string }[];
 
   const NUMBER_KEYS: readonly NumberKey[] = ['maxConcurrentDownloads', 'connectionsPerDownload', 'maxRetries'];
 
@@ -82,6 +111,11 @@
   let tab = $state<Tab>('general');
   let saved = $state<Settings | null>(null);
   let draft = $state<Settings | null>(null);
+  /** Apparence enregistrée (stockage local de l'interface) et brouillon, montré dans cette fenêtre. */
+  let looks = $state<Appearance>(loadAppearance());
+  let looksDraft = $state<Appearance>(loadAppearance());
+  /** Taille du texte du brouillon, en texte pour le sélecteur segmenté. */
+  let sizeText = $state(String(loadAppearance().size));
   let limitOn = $state(false);
   let limitKib = $state(1024);
   let invalid = $state<ReadonlySet<string>>(new Set());
@@ -101,19 +135,14 @@
 
   /** Copie le chemin de l'extension : faux si le presse-papiers refuse (hors d'un clic, par exemple). */
   async function copyPath(path: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(path);
-      pathCopied = true;
-    } catch {
-      pathCopied = false;
-    }
+    pathCopied = await copyText(path);
     return pathCopied;
   }
 
   /** Ajout de l'extension : ouvre la page d'extensions du navigateur et donne le chemin à y coller. */
   async function setupFor(item: InstalledBrowser): Promise<void> {
     // Dans le clic : l'adresse de la page d'extensions, à coller (famille Chromium).
-    void navigator.clipboard?.writeText(item.extensionsPage).catch(() => {});
+    void copyText(item.extensionsPage);
     setupBusy = true;
     notice = null;
     pathCopied = false;
@@ -121,7 +150,7 @@
       const result = await api.setupExtension(item.id);
       setup = { browser: item, result };
       // Firefox et LibreWolf ouvrent eux-mêmes leur page : le presse-papiers sert au chemin du
-      // fichier, collé ensuite dans le sélecteur (Ctrl+L). Sans succès, le bouton "Copier" reste.
+      // fichier, collé ensuite dans le sélecteur. Sans succès, le bouton "Copier" reste.
       if (item.family !== 'chromium' && result.package) void copyPath(result.package);
       await tick();
       stepsBlock?.scrollIntoView({ block: 'nearest' });
@@ -133,51 +162,25 @@
     }
   }
 
-  /** Étapes à suivre dans le navigateur, selon sa famille : courtes, touches comprises. */
-  function steps(item: InstalledBrowser, result: ExtensionSetup): string[] {
-    const page = result.extensionsPage;
-    const files = result.package ?? "l'extension (absente de cette installation de Tresse)";
-    // Sélecteur de fichiers : Ctrl+L ouvre la saisie d'un chemin (GTK, KDE).
-    const pick = result.package ? 'Collez le chemin : Ctrl+L, Ctrl+V, Entrée.' : `Choisissez ${files}.`;
-    switch (item.family) {
-      case 'chromium':
-        return [
-          result.pageOpened
-            ? 'Activez le "Mode développeur" (en haut à droite).'
-            : `Barre d'adresse : Ctrl+V (${page}), Entrée, puis "Mode développeur".`,
-          result.package
-            ? `"Charger l'extension non empaquetée", puis "Copier le chemin" ci-dessous et Ctrl+L, Ctrl+V, Entrée.`
-            : `"Charger l'extension non empaquetée" : ${files}.`,
-          'L\'icône Tresse du navigateur affiche "Relié à Tresse".',
-        ];
-      case 'firefox':
-        return [
-          '"Charger un module complémentaire temporaire..."',
-          pick,
-          'À refaire après chaque redémarrage de Firefox (extension non signée).',
-        ];
-      case 'libreWolf':
-        return [
-          'about:config : "xpinstall.signatures.required" sur false.',
-          'Engrenage > "Installer un module depuis un fichier..."',
-          pick,
-          'Autorisez Tresse sur tous les sites si demandé.',
-        ];
-    }
-  }
-
   /** Découpe une étape : les touches (Ctrl+L, Entrée...) aux rangs impairs, affichées en touches. */
   function keys(step: string): string[] {
     return step.split(/(Ctrl\+[A-Z]|Entrée)/);
   }
 
   const candidate = $derived(draft ? withLimit(draft, limitOn, limitKib) : null);
-  const dirty = $derived(candidate !== null && saved !== null && !sameSettings(candidate, saved));
+  const settingsDirty = $derived(candidate !== null && saved !== null && !sameSettings(candidate, saved));
+  const dirty = $derived(settingsDirty || !sameAppearance(looksDraft, looks));
   const missingTools = $derived(tools?.components.some((t) => t.state !== 'installed') ?? false);
 
-  // Aperçu du thème dans cette fenêtre ; les autres le reçoivent à l'enregistrement.
+  // Aperçu du thème et de l'apparence dans cette fenêtre ; les autres les reçoivent à l'enregistrement.
   $effect(() => {
     if (draft) applyTheme(draft.theme);
+  });
+  $effect(() => {
+    looksDraft.size = TEXT_SIZES.find((size) => String(size) === sizeText) ?? 100;
+  });
+  $effect(() => {
+    applyAppearance(looksDraft);
   });
 
   onMount(() => {
@@ -187,6 +190,7 @@
   async function start(): Promise<void> {
     if (!(await loadBasics()) || !app.settings) return;
     reset(app.settings);
+    resetLooks(loadAppearance());
     await connect(onEvent);
     [tools, browser, browsers] = await Promise.all([
       api.toolsStatus().catch(() => null),
@@ -201,6 +205,12 @@
     limitOn = settings.speedLimitBytesPerSecond !== undefined;
     limitKib = Math.round((settings.speedLimitBytesPerSecond ?? 1024 * 1024) / 1024);
     invalid = new Set();
+  }
+
+  function resetLooks(value: Appearance): void {
+    looks = { ...value };
+    looksDraft = { ...value };
+    sizeText = String(value.size);
   }
 
   function withLimit(base: Settings, on: boolean, kib: number): Settings {
@@ -219,7 +229,7 @@
   function onEvent(event: BackendEvent): void {
     if (event.type === 'settingsChanged') {
       // Modifiés ailleurs : repris seulement si l'utilisateur n'a rien changé ici.
-      if (!dirty) reset(event.settings);
+      if (!settingsDirty) reset(event.settings);
     } else if (event.type === 'toolsProgress') {
       install = { component: event.component, index: event.index, count: event.count, downloaded: event.downloaded, total: event.total };
       if (event.total !== undefined && event.downloaded >= event.total) void refreshTools(event.index >= event.count);
@@ -251,6 +261,10 @@
 
   async function save(): Promise<void> {
     if (!candidate || busy || !dirty) return;
+    if (looksDraft.font === 'autre' && cleanFontName(looksDraft.customFont) === null) {
+      showInvalid(['customFont'], "Nom de police : lettres, chiffres, espaces et tirets (64 au plus).");
+      return;
+    }
     const notNumbers: string[] = NUMBER_KEYS.filter((key) => !Number.isInteger(candidate[key]));
     if (limitOn && !Number.isFinite(limitKib)) notNumbers.push('speedLimitBytesPerSecond');
     if (notNumbers.length > 0) {
@@ -260,9 +274,15 @@
     busy = true;
     notice = null;
     try {
-      const result = await api.updateSettings(candidate);
-      app.settings = result;
-      reset(result);
+      if (settingsDirty) {
+        const result = await api.updateSettings(candidate);
+        app.settings = result;
+        reset(result);
+      }
+      if (!sameAppearance(looksDraft, looks)) {
+        if (!saveAppearance(looksDraft)) throw new Error("Apparence non enregistrée : le stockage de l'interface la refuse.");
+        resetLooks(looksDraft);
+      }
       justSaved = true;
     } catch (error) {
       const problem = toApiError(error);
@@ -341,14 +361,27 @@
           <input type="checkbox" bind:checked={draft.startWithSystem} />
           <span><strong>Démarrer avec le système</strong><small>Dans la zone de notification.</small></span>
         </label>
-        <fieldset>
-          <legend class="libelle">Thème</legend>
-          <div class="ligne">
-            <label class="case"><input type="radio" name="theme" value="system" bind:group={draft.theme} /> Comme le système</label>
-            <label class="case"><input type="radio" name="theme" value="light" bind:group={draft.theme} /> Clair</label>
-            <label class="case"><input type="radio" name="theme" value="dark" bind:group={draft.theme} /> Sombre</label>
-          </div>
-        </fieldset>
+        <label class="option">
+          <input type="checkbox" bind:checked={draft.checkUpdates} />
+          <span><strong>Chercher les nouvelles versions</strong><small>Une fois par jour, sur GitHub ; rien ne s'installe sans vous.</small></span>
+        </label>
+        <label class="option">
+          <input type="checkbox" bind:checked={draft.testVersions} />
+          <span><strong>Recevoir les versions de test</strong><small>Les nouveautés en avance, parfois moins stables.</small></span>
+        </label>
+      {:else if tab === 'apparence'}
+        <Segmented name="theme" legend="Thème" options={THEMES} bind:value={draft.theme} />
+        <Segmented name="police" legend="Police" options={FONTS} bind:value={looksDraft.font} />
+        {#if looksDraft.font === 'autre'}
+          <label class="champ etroit-large" class:invalide={invalid.has('customFont')}>
+            <span class="libelle">Nom d'une police installée</span>
+            <input bind:value={looksDraft.customFont} maxlength="64" spellcheck="false" placeholder="Par exemple : Inter" />
+          </label>
+        {/if}
+        <p class="apercu">Téléchargement terminé : 3,9 Go en 1 min 20 s.<span>debian-13-amd64-DVD-1.iso · 0123456789</span></p>
+        <Segmented name="taille" legend="Taille du texte" options={SIZES} bind:value={sizeText} />
+        <Segmented name="densite" legend="Densité" options={DENSITIES} bind:value={looksDraft.density} />
+        <p class="aide">Police, taille et densité valent pour toutes les fenêtres de Tresse sur cet ordinateur.</p>
       {:else if tab === 'connexions'}
         <div class="grille">
           <label class="champ" class:invalide={invalid.has('maxConcurrentDownloads')}>
@@ -395,13 +428,7 @@
           </label>
         </div>
         <p class="aide">Cookies : pour les vidéos réservées aux comptes connectés.</p>
-        <fieldset>
-          <legend class="libelle">Format proposé</legend>
-          <div class="ligne">
-            <label class="case"><input type="radio" name="format" value="compatible" bind:group={draft.mediaCompatibility} /> MP4 compatible (H.264 + AAC)</label>
-            <label class="case"><input type="radio" name="format" value="bestQuality" bind:group={draft.mediaCompatibility} /> Meilleure qualité (MKV)</label>
-          </div>
-        </fieldset>
+        <Segmented name="format" legend="Format proposé" options={FORMATS} bind:value={draft.mediaCompatibility} />
         <label class="option">
           <input type="checkbox" checked={draft.mediaSubtitles === 'embedFrEn'} onchange={(e) => draft && (draft.mediaSubtitles = e.currentTarget.checked ? 'embedFrEn' : 'none')} />
           <span><strong>Sous-titres français et anglais</strong><small>Si le site en propose.</small></span>
@@ -474,7 +501,7 @@
                 {setup.result.pageOpened ? `page ${setup.result.extensionsPage} ouverte` : 'navigateur ouvert'}
               </p>
               <ol>
-                {#each steps(setup.browser, setup.result) as step (step)}
+                {#each extensionSteps(setup.browser, setup.result, app.info?.platform) as step (step)}
                   <li>{#each keys(step) as part, index (index)}{#if index % 2 === 1}<kbd>{part}</kbd>{:else}{part}{/if}{/each}</li>
                 {/each}
               </ol>
@@ -523,7 +550,13 @@
   {#snippet actions()}
     {#if justSaved && !dirty}<span class="enregistre"><Icon name="coche" /> Enregistré</span>{/if}
     {#if dirty && saved}
-      <Button variant="discret" onclick={() => saved && reset(saved)}>Rétablir</Button>
+      <Button
+        variant="discret"
+        onclick={() => {
+          if (saved) reset(saved);
+          resetLooks(looks);
+        }}>Rétablir</Button
+      >
     {/if}
     <Button onclick={closeWindow}>{dirty ? 'Annuler' : 'Fermer'}</Button>
     <Button variant="principal" icon="coche" disabled={!dirty || busy} onclick={save}>Enregistrer</Button>
@@ -571,6 +604,26 @@
   .etroit {
     max-width: 240px;
   }
+  .etroit-large {
+    max-width: 360px;
+  }
+  .apercu {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 14px 16px;
+    border: 1px solid var(--separateur);
+    border-radius: var(--rayon-carte);
+    background: var(--surface);
+    font-size: 16px;
+    line-height: 22px;
+    font-weight: 600;
+  }
+  .apercu span {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--texte-doux);
+  }
   .invalide input {
     border-color: var(--erreur);
     outline: 1px solid var(--erreur);
@@ -597,27 +650,6 @@
   .option small {
     font-size: 13px;
     color: var(--texte-discret);
-  }
-  fieldset {
-    margin: 0;
-    padding: 0;
-    border: 0;
-    display: grid;
-    gap: 6px;
-    min-width: 0;
-  }
-  .ligne {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-  }
-  .case {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .case input {
-    min-height: 0;
   }
   .aide {
     margin: 0;

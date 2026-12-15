@@ -111,6 +111,7 @@ impl<R: Runner> Queue<R> {
             failure: None,
             plan: None,
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             ranges: RangeSupport::Unsupported,
             validators: Validators::default(),
             attempts: 0,
@@ -332,6 +333,64 @@ impl<R: Runner> Queue<R> {
         });
     }
 
+    /// Téléchargement le plus récent d'une adresse, hors captures en attente et hors `except`.
+    fn latest_with(&self, url: &HttpUrl, except: Option<usize>) -> Option<&Entry> {
+        self.entries
+            .iter()
+            .enumerate()
+            .rev()
+            .find(|(index, entry)| {
+                Some(*index) != except && !entry.pending && entry.record.url == *url
+            })
+            .map(|(_, entry)| entry)
+    }
+
+    /// Adresses déjà dans la liste (NEW-27) : la fenêtre Ajouter reprend au lieu de doubler.
+    /// O(adresses x téléchargements), bornée par `MAX_FIND_ADDRESSES`.
+    pub(super) fn find_by_address(
+        &self,
+        request: &api::FindByAddressRequest,
+    ) -> Result<api::FoundDownloads, ApiError> {
+        if request.urls.len() > api::MAX_FIND_ADDRESSES {
+            return Err(ApiError::invalid(
+                "urls",
+                format!("{} adresses au plus à la fois.", api::MAX_FIND_ADDRESSES),
+            ));
+        }
+        let found = request
+            .urls
+            .iter()
+            .filter_map(|text| {
+                let (url, _) = parse_url(text).ok()?;
+                let entry = self.latest_with(&url, None)?;
+                Some(api::FoundDownload {
+                    url: text.clone(),
+                    download: entry.snapshot(),
+                })
+            })
+            .collect();
+        Ok(api::FoundDownloads { found })
+    }
+
+    /// Autre téléchargement de la même adresse qu'une capture (NEW-27) : la fenêtre de capture
+    /// propose de le reprendre.
+    pub(super) fn find_same_address(
+        &self,
+        id: &api::DownloadId,
+    ) -> Result<api::FoundDownloads, ApiError> {
+        let index = self.find_api(id)?;
+        let url = &self.entry(index)?.record.url;
+        let found = self
+            .latest_with(url, Some(index))
+            .map(|entry| api::FoundDownload {
+                url: url.as_str().to_owned(),
+                download: entry.snapshot(),
+            })
+            .into_iter()
+            .collect();
+        Ok(api::FoundDownloads { found })
+    }
+
     /// Capture annulée : rien de ce qui a été reçu n'est gardé (REL-09).
     pub(super) async fn cancel_pending(&mut self, id: &api::DownloadId) -> Result<(), ApiError> {
         let index = self.find_api(id)?;
@@ -511,7 +570,9 @@ impl<R: Runner> Queue<R> {
             .await
             .map_err(|error| store_failed(&error))?;
         self.runner.set_limit(settings.speed_limit);
+        let before = (self.settings.check_updates, self.settings.test_versions);
         self.settings = settings;
+        self.on_update_settings(before);
         let current = convert::settings_to_api(&self.settings);
         self.emit(BackendEvent::SettingsChanged {
             settings: current.clone(),

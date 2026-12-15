@@ -12,10 +12,11 @@ use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use tresse_api::{
     AddRequest, BackendEvent, Category, ConfirmRequest, DownloadSnapshot, DownloadStatus,
-    FailureKind, IdRequest, LinkKind, MoveRequest, StartMode, UpdateSettingsRequest,
+    FailureKind, FindByAddressRequest, IdRequest, LinkKind, MoveRequest, ScheduleRequest,
+    StartMode, UpdateSettingsRequest,
 };
 use tresse_core::{
-    ByteCount, ConnectionCount, ErrorKind, FileName, RangeSupport, SegmentPlan, SpeedLimit,
+    ByteCount, ConnectionCount, ErrorKind, FileName, HttpUrl, RangeSupport, SegmentPlan, SpeedLimit,
 };
 use tresse_engine::{
     EngineError, Finished, Job, OriginNote, RemoteFile, Update, partial_path, reserve_name,
@@ -44,6 +45,8 @@ enum Step {
     Cut { size: u64, bytes: u64 },
     /// Avance presque jusqu'au bout, puis attend qu'on l'arrête.
     Hang { size: u64 },
+    /// Annonce sa taille, puis attend qu'on l'arrête sans rien recevoir.
+    Stuck { size: u64 },
 }
 
 /// Issue d'une tentative de téléchargement vidéo.
@@ -70,6 +73,8 @@ pub(super) struct Book {
     pub install_gate: Option<Arc<tokio::sync::Notify>>,
     /// Analyses lancées.
     pub analyses: usize,
+    /// Délai de chaque analyse lancée, dans l'ordre.
+    pub analysis_timeouts: Vec<Duration>,
     media_scripts: HashMap<String, VecDeque<MediaStep>>,
     /// Vidéos lancées (chemin de l'adresse).
     pub media_starts: Vec<String>,
@@ -81,6 +86,10 @@ pub(super) struct Book {
     origins: Vec<(String, OriginNote)>,
     cancelled: usize,
     limit: Option<SpeedLimit>,
+    /// Réponse de la liste des versions publiées (NEW-29) : corps, ou statut d'échec.
+    pub feed: Option<Result<String, u16>>,
+    /// Interrogations de cette liste.
+    pub feed_requests: usize,
 }
 
 /// Faux exécuteur : chaque chemin d'adresse suit son scénario, une étape par tentative.
@@ -244,6 +253,25 @@ impl Runner for Fake {
         self.book(|book| book.limit = Some(limit));
     }
 
+    fn fetch_document(
+        &self,
+        _url: HttpUrl,
+        limit: usize,
+    ) -> impl Future<Output = Result<Vec<u8>, EngineError>> + Send + 'static {
+        let answer = self.book(|book| {
+            book.feed_requests += 1;
+            book.feed.clone()
+        });
+        async move {
+            match answer {
+                Some(Ok(body)) if body.len() <= limit => Ok(body.into_bytes()),
+                Some(Ok(_)) => Err(EngineError::TooLarge),
+                Some(Err(status)) => Err(EngineError::Http { status }),
+                None => Err(EngineError::Http { status: 503 }),
+            }
+        }
+    }
+
     fn tools(&self) -> Option<ToolsReport> {
         Some(report(self.book(|book| book.tools_ready)))
     }
@@ -292,7 +320,10 @@ impl Runner for Fake {
     ) -> impl Future<Output = Result<Analysis, MediaFailure>> + Send + 'static {
         let fake = self.clone();
         async move {
-            fake.book(|book| book.analyses += 1);
+            fake.book(|book| {
+                book.analyses += 1;
+                book.analysis_timeouts.push(job.timeout);
+            });
             tokio::time::sleep(Duration::from_secs(1)).await;
             if job.url.as_url().path().contains("indisponible") {
                 return Err(MediaFailure::from_tool(Some(
@@ -338,6 +369,7 @@ async fn play(
         Step::Complete { size, seconds } => (size, size, (seconds * 4).max(1)),
         Step::Cut { size, bytes } => (size, bytes, 8),
         Step::Hang { size } => (size, size - 1, 40),
+        Step::Stuck { size } => (size, 0, 1),
     };
     let name = job.file_name.clone().unwrap_or_else(|| {
         let url = job.request.url.as_url();
@@ -398,7 +430,7 @@ async fn play(
     }
     match step {
         Step::Cut { .. } => Err(EngineError::Stalled),
-        Step::Hang { .. } => {
+        Step::Hang { .. } | Step::Stuck { .. } => {
             cancel.cancelled().await;
             Err(EngineError::Cancelled)
         }
@@ -828,6 +860,27 @@ async fn a_pending_capture_retries_by_itself_while_the_window_waits() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_capture_cut_before_any_progress_comes_back_with_its_size() {
+    // Arrêt avant la première progression enregistrée : la taille annoncée par le serveur est
+    // gardée, la capture revient en pause avec elle (avant : taille inconnue).
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Fake::default();
+    fake.script("/coupee.iso", &[Step::Stuck { size: 754 * MIB }]);
+    let (service, actor) = launch(dir.path(), &fake);
+    let pending = capture(&service, "/coupee.iso").await;
+    until(&service, &pending.id, |s| s.total_bytes == Some(754 * MIB)).await;
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+
+    let (service, actor) = launch(dir.path(), &fake);
+    let back = service.get(IdRequest { id: pending.id }).await.unwrap();
+    assert_eq!(back.status, DownloadStatus::Paused);
+    assert_eq!(back.total_bytes, Some(754 * MIB));
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
 async fn new_01_browser_cookies_are_never_written_to_disk() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Fake::default();
@@ -1072,6 +1125,131 @@ async fn new_07_the_origin_setting_reaches_the_engine() {
             ("/apres.zip".to_owned(), OriginNote::WithAttributes),
         ]
     );
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn new_27_an_address_already_in_the_list_is_found_instead_of_duplicated() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Fake::default();
+    for path in ["/a.zip", "/c.zip"] {
+        fake.script(path, &[Step::Hang { size: 8 * MIB }]);
+    }
+    let (service, actor) = launch(dir.path(), &fake);
+    let first = add(&service, "/a.zip", StartMode::Paused).await;
+    let latest = add(&service, "/a.zip", StartMode::Paused).await;
+    add(&service, "/b.zip", StartMode::Paused).await;
+    let pending = capture(&service, "/c.zip").await;
+
+    let urls = [
+        " https://exemple.org/a.zip ",
+        "https://exemple.org/c.zip",
+        "pas une adresse",
+        "https://exemple.org/nouveau.iso",
+    ];
+    let found = service
+        .find_by_address(FindByAddressRequest {
+            urls: urls.iter().map(|&u| u.to_owned()).collect(),
+        })
+        .await
+        .unwrap()
+        .found;
+    // Le plus récent de l'adresse, tel que saisi ; jamais une capture en attente.
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].url, urls[0]);
+    assert_eq!(found[0].download.id, latest.id);
+    assert_ne!(found[0].download.id, first.id);
+
+    // Capture d'une adresse déjà dans la liste : l'autre téléchargement est proposé.
+    let again = capture(&service, "/a.zip").await;
+    let same = service
+        .find_same_address(IdRequest { id: again.id })
+        .await
+        .unwrap()
+        .found;
+    assert_eq!(same.len(), 1);
+    assert_eq!(same[0].download.id, latest.id);
+    assert_eq!(same[0].url, "https://exemple.org/a.zip");
+    let alone = service
+        .find_same_address(IdRequest { id: pending.id })
+        .await
+        .unwrap();
+    assert_eq!(alone.found, []);
+
+    let too_many = service
+        .find_by_address(FindByAddressRequest {
+            urls: vec!["https://exemple.org/x".to_owned(); tresse_api::MAX_FIND_ADDRESSES + 1],
+        })
+        .await;
+    assert!(too_many.is_err());
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+}
+
+// Horloge réelle : l'heure programmée est une heure murale (Tokio en pause ne l'avance pas).
+#[tokio::test]
+async fn new_28_the_queue_starts_at_the_scheduled_time_and_the_schedule_survives_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Fake::default();
+    let (service, actor) = launch(dir.path(), &fake);
+    let later = add(&service, "/plus-tard.zip", StartMode::Paused).await;
+
+    // Programmé dans une heure : gardé après un redémarrage, sans rien lancer.
+    let hour = (jiff::Timestamp::now() + jiff::SignedDuration::from_hours(1)).to_string();
+    let set = service
+        .set_schedule(ScheduleRequest {
+            at: Some(hour.clone()),
+        })
+        .await
+        .unwrap();
+    assert_eq!(set.at.as_deref(), Some(hour.as_str()));
+    assert!(
+        service
+            .set_schedule(ScheduleRequest {
+                at: Some("hier".to_owned())
+            })
+            .await
+            .is_err()
+    );
+    service.shutdown().await.unwrap();
+    actor.await.unwrap();
+    let (service, actor) = launch(dir.path(), &fake);
+    assert_eq!(service.schedule().await.unwrap().at, Some(hour));
+    assert_eq!(
+        service
+            .get(IdRequest {
+                id: later.id.clone()
+            })
+            .await
+            .unwrap()
+            .status,
+        DownloadStatus::Paused
+    );
+
+    // Dans une seconde : la file repart, la programmation s'efface.
+    let mut events = service.subscribe().await.unwrap().events;
+    let soon = (jiff::Timestamp::now() + jiff::SignedDuration::from_secs(1)).to_string();
+    service
+        .set_schedule(ScheduleRequest { at: Some(soon) })
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            if let Ok(BackendEvent::ScheduleChanged { at: None }) = events.recv().await {
+                return;
+            }
+        }
+    })
+    .await
+    .unwrap();
+    let status = service
+        .get(IdRequest { id: later.id })
+        .await
+        .unwrap()
+        .status;
+    assert_ne!(status, DownloadStatus::Paused);
+    assert_eq!(service.schedule().await.unwrap().at, None);
     service.shutdown().await.unwrap();
     actor.await.unwrap();
 }

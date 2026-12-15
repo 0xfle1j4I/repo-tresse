@@ -12,6 +12,7 @@
     "allow-open-folder",
     "allow-get-settings",
     "allow-update-settings",
-    "allow-close-window"
+    "allow-close-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

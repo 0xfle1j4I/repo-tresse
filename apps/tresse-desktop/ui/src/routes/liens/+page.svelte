@@ -132,15 +132,17 @@
         <span class="visuellement-cache">Filtrer</span>
         <input bind:value={filter} type="search" placeholder="Filtrer : .zip .pdf, un mot..." />
       </label>
+      <span class="choix">
       <Button variant="discret" onclick={() => (chosen = new Set(rows.filter(isDownloadable).map((row) => row.index)))}>Cocher les fichiers</Button>
       <Button variant="discret" onclick={() => setChosen(visible, true)}>Tout cocher</Button>
       <Button variant="discret" onclick={() => setChosen(visible, false)}>Tout décocher</Button>
+      </span>
     </div>
     <div class="liste" role="group" aria-label="Liens">
       {#each visible as row (row.index)}
         <label class="lien" class:coche={chosen.has(row.index)} title={row.url}>
           <input type="checkbox" checked={chosen.has(row.index)} onchange={() => toggle(row.index)} />
-          <span class="icone" title={row.kind === 'media' ? 'Page vidéo' : CATEGORY_LABELS[row.category]}>
+          <span class="vignette" title={row.kind === 'media' ? 'Page vidéo' : CATEGORY_LABELS[row.category]}>
             <Icon name={row.kind === 'media' ? 'videos' : row.category} />
           </span>
           <span class="textes">
@@ -153,11 +155,6 @@
         <p class="discret vide">Aucun lien ne correspond au filtre.</p>
       {/each}
     </div>
-    <p class="discret">
-      {countLabel(rows.length, 'lien', 'liens')}, {countLabel(chosen.size, 'coché', 'cochés')}{skipped > 0
-        ? ` · ${countLabel(skipped, 'ignoré', 'ignorés')}`
-        : ''}
-    </p>
   {:else if phase === 'pret'}
     <p class="discret">Aucun lien téléchargeable sur cette page.</p>
   {/if}
@@ -165,8 +162,17 @@
     <p class="erreur" role="alert"><Icon name="alerte" /> <span>{problem}</span></p>
   {/if}
 
+  {#snippet note()}
+    {#if rows.length > 0}
+      <span class="chiffres">
+        {countLabel(rows.length, 'lien', 'liens')}, <strong>{countLabel(chosen.size, 'coché', 'cochés')}</strong>{skipped > 0
+          ? ` · ${countLabel(skipped, 'ignoré', 'ignorés')}`
+          : ''}
+      </span>
+    {/if}
+  {/snippet}
   {#snippet actions()}
-    <Button onclick={closeWindow}>Annuler</Button>
+    <Button variant="discret" onclick={closeWindow}>Annuler</Button>
     <Button variant="principal" icon="telecharger" disabled={chosen.size === 0 || phase !== 'pret'} onclick={download}>
       {chosen.size > 1 ? `Télécharger (${chosen.size})` : 'Télécharger'}
     </Button>
@@ -177,43 +183,70 @@
   .outils {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 6px 10px;
     flex-wrap: wrap;
   }
   .filtre {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    flex: 1 1 100%;
+    flex: 1 1 220px;
     color: var(--texte-discret);
+  }
+  .filtre :global(.icone) {
+    position: absolute;
+    left: 12px;
+    pointer-events: none;
   }
   .filtre input {
     flex: 1;
     min-width: 0;
+    padding-left: 36px;
+    border-radius: var(--rayon-pastille);
   }
+  .choix {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  /* Six lignes entières : la liste ne s'arrête jamais au milieu d'un lien (fenêtre 640x560). */
   .liste {
     display: grid;
-    max-height: 340px;
+    align-content: start;
+    max-height: calc(6 * 46px + 2px);
     overflow-y: auto;
     border: 1px solid var(--separateur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
   }
   .lien {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 6px 10px;
+    gap: 12px;
+    height: 46px;
+    box-sizing: border-box;
+    padding: 0 12px;
     border-bottom: 1px solid var(--separateur);
     cursor: pointer;
   }
-  .lien input {
-    min-height: 0;
+  .lien:last-child {
+    border-bottom: 0;
   }
   .lien.coche {
-    box-shadow: inset 3px 0 0 var(--accent);
+    background: var(--surface-haute);
   }
-  .icone {
-    color: var(--texte-discret);
+  .vignette {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--rayon-champ);
+    background: var(--surface-haute);
+    color: var(--texte-doux);
+  }
+  .coche .vignette {
+    background: var(--surface);
   }
   .textes {
     display: grid;
@@ -226,16 +259,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .nom {
+    font-weight: 500;
+  }
   .adresse {
     font-size: 11px;
     line-height: 16px;
     color: var(--texte-discret);
   }
   .etiquette {
-    padding: 0 6px;
-    border: 1px solid var(--bordure-controle);
-    font-size: 11px;
-    line-height: 18px;
+    padding: 1px 10px;
+    border-radius: var(--rayon-pastille);
+    background: color-mix(in srgb, var(--texte) 9%, transparent);
+    font-size: 12px;
     color: var(--texte-doux);
   }
   .discret {

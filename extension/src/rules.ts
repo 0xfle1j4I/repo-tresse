@@ -164,6 +164,26 @@ export function isVideoPage(url: string | undefined | null): boolean {
   return parsed.pathname.replace(/\/+$/, "").length > 0;
 }
 
+/**
+ * Adresse de la vidéo affichée dans un fil qui ne change pas d'adresse (EXT-26) : sur TikTok,
+ * "Pour toi", "Abonnements" ou "Explorer" restent sur `tiktok.com/` pendant qu'on fait défiler les
+ * vidéos. Le lecteur porte alors le numéro de sa vidéo (`xgwrapper-<rang>-<numéro>`), et
+ * `tiktok.com/@/video/<numéro>` suffit à l'application. Toute autre page reste telle quelle.
+ */
+export function feedVideoUrl(pageUrl: string, playerId: string | undefined | null): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(pageUrl);
+  } catch {
+    return pageUrl;
+  }
+  if (!matchesSite(parsed.hostname.toLowerCase(), "tiktok.com") || /\/(video|photo)\/\d+/.test(parsed.pathname)) {
+    return pageUrl;
+  }
+  const id = /^xgwrapper-\d{1,4}-(\d{15,22})$/.exec(String(playerId ?? ""))?.[1];
+  return id ? `https://www.tiktok.com/@/video/${id}` : pageUrl;
+}
+
 /** Le site est-il dans une liste de domaines (sous-domaines compris) ? */
 export function isListedSite(url: string | undefined | null, list: string | undefined | null): boolean {
   const host = hostOf(url);

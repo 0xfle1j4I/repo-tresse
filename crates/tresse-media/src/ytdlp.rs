@@ -27,6 +27,19 @@ use crate::{MediaError, messages};
 pub const SINGLE_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(120);
 /// Délai d'analyse d'une playlist (une page de 100 vidéos par requête).
 pub const PLAYLIST_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(300);
+/// Délai de la première analyse d'une session : le premier lancement de yt-dlp et de Deno peut
+/// être très lent (antivirus qui examine des programmes neufs : plus de 2 min constatées sous
+/// Windows 11, juste après leur installation, 2026-12-15).
+pub const FIRST_ANALYSIS_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// Délai d'analyse habituel d'une portée.
+#[must_use]
+pub const fn analysis_timeout(scope: Scope) -> Duration {
+    match scope {
+        Scope::Single => SINGLE_ANALYSIS_TIMEOUT,
+        Scope::Playlist => PLAYLIST_ANALYSIS_TIMEOUT,
+    }
+}
 /// Titre donné à un fichier quand ni l'utilisateur ni yt-dlp n'en donnent.
 const DEFAULT_TITLE: &str = "video";
 
@@ -115,10 +128,7 @@ impl<'a> AnalysisRequest<'a> {
             scope,
             headers,
             cookies,
-            timeout: match scope {
-                Scope::Single => SINGLE_ANALYSIS_TIMEOUT,
-                Scope::Playlist => PLAYLIST_ANALYSIS_TIMEOUT,
-            },
+            timeout: analysis_timeout(scope),
         }
     }
 }

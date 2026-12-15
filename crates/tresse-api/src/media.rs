@@ -102,6 +102,16 @@ pub struct QualityChoice {
     pub estimated_bytes: Option<u64>,
 }
 
+/// Qualités proposées pour chaque format.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct QualitiesByFormat {
+    /// MP4 H.264 + AAC.
+    pub compatible: Vec<QualityChoice>,
+    /// Meilleurs codecs, en MKV.
+    pub best_quality: Vec<QualityChoice>,
+}
+
 /// Une vidéo d'une playlist.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -140,8 +150,12 @@ pub struct MediaInfo {
     /// Durée.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration_seconds: Option<u64>,
-    /// Qualités disponibles, de la meilleure à la plus légère.
+    /// Qualités disponibles, de la meilleure à la plus légère (format par défaut des réglages).
     pub qualities: Vec<QualityChoice>,
+    /// Qualités et tailles de chaque format, pour suivre le choix du format (ajout compatible du
+    /// 2026-12-14 : en MP4 compatible, pas de hauteur au-delà de la plus grande en H.264).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub qualities_by_format: Option<QualitiesByFormat>,
     /// Playlist, si l'analyse portait sur une playlist.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playlist: Option<PlaylistInfo>,

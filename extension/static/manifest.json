@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Tresse",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Confiez vos téléchargements et vos vidéos à Tresse : plusieurs connexions, reprise après coupure, file d'attente.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAj8mqUJyo21RcdbhDqTonzrHL1Tunag3NOTgH50uEuEDbvZmG2j5YpSnUpxLYCZWp6Q6lXLQo399HHE8SZsLvuQ0IqhFB5WZh/CobjrH8mmjFe5q0qliMx+W/2qGjgjfKwKDL/LinDmgBw/F5gMyzrbS732F8VzqO+7uf5TS6gS8xqZwS2BxieHXXcdRhORNP3w2Gh9pwTYcNXVH9CdbJCVxkBjxurhbI05S53uaRjoYFvRSiIjCLeeWptzHdMyL//bGMnvlWY15QJ5CQWn9sE+knl7I29qT5yw5eJWFQfca60sJBzlkrcjpu8bzTVBjF/w7zk3eSqXGfqkFb58VSZQIDAQAB",
   "minimum_chrome_version": "123",

@@ -164,6 +164,12 @@ impl Db {
                 Ok(mut download) => {
                     if let Some(total) = row.total_bytes {
                         let parts = segments.get(&row.id).map_or(&[][..], Vec::as_slice);
+                        // Taille sans segments : annoncée, sans plan (pas une anomalie).
+                        if parts.is_empty() {
+                            download.announced_size = u64::try_from(total).ok().map(ByteCount::new);
+                            loaded.downloads.push(download);
+                            continue;
+                        }
                         match plan(total, parts) {
                             Some(plan) => download.plan = Some(plan),
                             None => loaded
@@ -255,11 +261,7 @@ impl Db {
                 failure_kind.or(failure.map(|f| f.kind().name())),
                 failure.map(Failure::message),
                 failure.and_then(Failure::server_detail),
-                download
-                    .plan
-                    .as_ref()
-                    .map(|plan| db_int(plan.total().get()))
-                    .transpose()?,
+                total_column(download.plan.as_ref(), download.announced_size)?,
                 db_int(download.downloaded_without_plan.get())?,
                 i64::from(download.ranges == RangeSupport::Supported),
                 bounded(download.validators.etag.as_deref()),
@@ -312,11 +314,7 @@ impl Db {
         for progress in batch {
             let id = progress.id.to_string();
             let (state, retry_at, failure_kind) = state_columns(progress.state)?;
-            let total = progress
-                .plan
-                .as_ref()
-                .map(|plan| db_int(plan.total().get()))
-                .transpose()?;
+            let total = total_column(progress.plan.as_ref(), progress.announced_size)?;
             let updated = tx.execute(
                 "UPDATE downloads SET state = ?2, retry_at = ?3,
                      failure_kind = COALESCE(?4, failure_kind), downloaded_bytes = ?5,
@@ -493,6 +491,7 @@ impl Row {
             downloaded_without_plan: ByteCount::new(
                 u64::try_from(self.downloaded_bytes).map_err(|_| "progression illisible")?,
             ),
+            announced_size: None,
             ranges,
             validators: Validators {
                 etag: self.etag.clone().filter(|v| v.len() <= Validators::MAX_LEN),
@@ -545,6 +544,17 @@ impl MediaRow {
             },
         })
     }
+}
+
+/// Colonne `total_bytes` : la taille du plan, sinon la taille annoncée (relue sans segments).
+fn total_column(
+    plan: Option<&SegmentPlan>,
+    announced: Option<ByteCount>,
+) -> Result<Option<i64>, StoreError> {
+    plan.map(SegmentPlan::total)
+        .or(announced)
+        .map(|total| db_int(total.get()))
+        .transpose()
 }
 
 /// Plan relu ; `None` s'il n'est pas une partition exacte (la reprise repartira du début).
@@ -708,6 +718,8 @@ fn settings_values(settings: &Settings) -> Vec<(&'static str, Value)> {
         ("monitorClipboard", Value::from(settings.monitor_clipboard)),
         ("startWithSystem", Value::from(settings.start_with_system)),
         ("recordOriginUrl", Value::from(settings.record_origin_url)),
+        ("checkUpdates", Value::from(settings.check_updates)),
+        ("testVersions", Value::from(settings.test_versions)),
         ("autoRetry", Value::from(settings.auto_retry)),
         (
             "maxRetries",
@@ -768,6 +780,8 @@ fn apply_setting(raw: &mut RawSettings, key: &str, value: &Value) -> bool {
         "monitorClipboard" => set(&mut raw.monitor_clipboard, flag()),
         "startWithSystem" => set(&mut raw.start_with_system, flag()),
         "recordOriginUrl" => set(&mut raw.record_origin_url, flag()),
+        "checkUpdates" => set(&mut raw.check_updates, flag()),
+        "testVersions" => set(&mut raw.test_versions, flag()),
         "autoRetry" => set(&mut raw.auto_retry, flag()),
         "maxRetries" => set(&mut raw.max_retries, int()),
         "startBeforeConfirmation" => set(&mut raw.start_before_confirmation, flag()),

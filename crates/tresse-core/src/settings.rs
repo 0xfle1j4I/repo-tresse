@@ -122,6 +122,10 @@ pub struct Settings {
     /// Note l'adresse d'origine des fichiers terminés (Linux : attributs étendus, NEW-07) ; non par
     /// défaut.
     pub record_origin_url: bool,
+    /// Cherche une nouvelle version une fois par jour au plus (NEW-29) ; oui par défaut.
+    pub check_updates: bool,
+    /// Propose aussi les versions de test ; non par défaut.
+    pub test_versions: bool,
     /// Thème.
     pub theme: Theme,
 }
@@ -157,6 +161,10 @@ pub struct RawSettings {
     pub start_with_system: Option<bool>,
     /// Adresse d'origine des fichiers.
     pub record_origin_url: Option<bool>,
+    /// Recherche des nouvelles versions.
+    pub check_updates: Option<bool>,
+    /// Versions de test.
+    pub test_versions: Option<bool>,
     /// Relance automatique.
     pub auto_retry: Option<bool>,
     /// Échecs sans progrès tolérés.
@@ -202,6 +210,10 @@ pub enum SettingField {
     StartWithSystem,
     /// `recordOriginUrl`
     RecordOriginUrl,
+    /// `checkUpdates`
+    CheckUpdates,
+    /// `testVersions`
+    TestVersions,
     /// `autoRetry`
     AutoRetry,
     /// `maxRetries`
@@ -235,6 +247,8 @@ impl SettingField {
             Self::MonitorClipboard => "monitorClipboard",
             Self::StartWithSystem => "startWithSystem",
             Self::RecordOriginUrl => "recordOriginUrl",
+            Self::CheckUpdates => "checkUpdates",
+            Self::TestVersions => "testVersions",
             Self::AutoRetry => "autoRetry",
             Self::MaxRetries => "maxRetries",
             Self::StartBeforeConfirmation => "startBeforeConfirmation",
@@ -299,6 +313,8 @@ impl Settings {
             show_failure_window: true,
             start_with_system: false,
             record_origin_url: false,
+            check_updates: true,
+            test_versions: false,
             theme: Theme::System,
         }
     }
@@ -347,6 +363,8 @@ impl Settings {
             monitor_clipboard: raw.monitor_clipboard.unwrap_or(d.monitor_clipboard),
             start_with_system: raw.start_with_system.unwrap_or(d.start_with_system),
             record_origin_url: raw.record_origin_url.unwrap_or(d.record_origin_url),
+            check_updates: raw.check_updates.unwrap_or(d.check_updates),
+            test_versions: raw.test_versions.unwrap_or(d.test_versions),
             auto_retry: raw.auto_retry.unwrap_or(d.auto_retry),
             retry: fix.pick(
                 read(raw.max_retries, retry_policy),
@@ -423,6 +441,8 @@ fn refused_fields(raw: &RawSettings) -> Vec<SettingField> {
         (F::MonitorClipboard, raw.monitor_clipboard.is_some()),
         (F::StartWithSystem, raw.start_with_system.is_some()),
         (F::RecordOriginUrl, raw.record_origin_url.is_some()),
+        (F::CheckUpdates, raw.check_updates.is_some()),
+        (F::TestVersions, raw.test_versions.is_some()),
         (F::AutoRetry, raw.auto_retry.is_some()),
         (
             F::MaxRetries,
@@ -556,6 +576,8 @@ mod tests {
             monitor_clipboard: Some(true),
             start_with_system: Some(false),
             record_origin_url: Some(false),
+            check_updates: Some(true),
+            test_versions: Some(false),
             auto_retry: Some(true),
             max_retries: Some(20),
             start_before_confirmation: Some(true),
@@ -590,6 +612,11 @@ mod tests {
             !settings.record_origin_url,
             "adresse d'origine : non par défaut"
         );
+        assert!(
+            settings.check_updates,
+            "nouvelles versions : cherchées par défaut"
+        );
+        assert!(!settings.test_versions, "versions de test : non par défaut");
     }
 
     #[test]

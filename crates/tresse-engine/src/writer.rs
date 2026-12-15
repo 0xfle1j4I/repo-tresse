@@ -1,7 +1,7 @@
 //! Écrivain disque d'un téléchargement (T2.5, ADR-0005).
 //!
 //! Les connexions envoient `(segment, position, octets)` par un canal borné (contre-pression) ; un
-//! fil bloquant écrit à la bonne position, puis, toutes les 2 s ou tous les 64 Mio, fait
+//! fil bloquant écrit à la bonne position, puis, toutes les 2 s ou tous les 256 Mio, fait
 //! `sync_data` AVANT de publier la progression : la progression publiée ne dépasse jamais les
 //! données synchronisées sur le disque (NEW-04).
 

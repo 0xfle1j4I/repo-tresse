@@ -1,6 +1,7 @@
 // État partagé d'une fenêtre : informations, réglages, thème, connexion aux événements.
 import { api, toApiError } from '#lib/api/client.ts';
 import { API_VERSION, type AppInfo, type BackendEvent, type DownloadSnapshot, type Settings, type ThemePreference } from '#lib/types.ts';
+import { nextTools, type ToolsProgress } from '#lib/tools.ts';
 import { DownloadsStore } from './downloads.svelte';
 
 export const downloads = new DownloadsStore();
@@ -10,7 +11,10 @@ class AppState {
   settings = $state<Settings | null>(null);
   /** Message d'erreur global (backend injoignable, versions différentes...). */
   problem = $state<string | null>(null);
+  /** Installation des outils vidéo en cours (premier usage), d'après les événements. */
+  tools = $state<ToolsProgress | null>(null);
 }
+
 
 export const app = new AppState();
 
@@ -66,6 +70,8 @@ export async function connect(onEvent?: (event: BackendEvent) => void): Promise<
       if (event.type === 'settingsChanged') {
         app.settings = event.settings;
         applyTheme(event.settings.theme);
+      } else if (event.type === 'toolsProgress') {
+        app.tools = nextTools(event);
       }
       onEvent?.(event);
     });

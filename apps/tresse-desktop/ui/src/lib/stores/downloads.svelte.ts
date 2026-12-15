@@ -28,7 +28,13 @@ export class DownloadsStore {
   /** Captures en attente de confirmation (fenêtre de capture). */
   #pending = new Map<string, DownloadSnapshot>();
   #order: string[] = [];
+  /** Changements de la liste elle-même (ajout, retrait, état) : liste filtrée et compteurs. */
   #revision = $state(0);
+  /** Progression seule (octets, vitesse) : lue par les lignes visibles et le détail, jamais par la
+   *  liste filtrée ni les compteurs (10 000 éléments : un tick ne reparcourt pas la liste). */
+  #progress = $state(0);
+  /** En cours ou avec une vitesse : seuls éléments parcourus par `summary`. */
+  #moving = new Set<string>();
   /** Terminés dont le fichier a disparu du disque (`listMissingFiles`, relu au retour dans la fenêtre). */
   #missing = new Set<string>();
   /** Vrai après le premier `resync`. */
@@ -38,7 +44,8 @@ export class DownloadsStore {
     switch (event.type) {
       case 'resync':
         this.#listed = new Map(event.downloads.map((d) => [d.id, d]));
-        this.#reorder();
+        this.#order = [...this.#listed.values()].sort(newestFirst).map((d) => d.id);
+        this.#moving = new Set(event.downloads.filter(moving).map((d) => d.id));
         this.ready = true;
         break;
       case 'downloadAdded':
@@ -51,11 +58,13 @@ export class DownloadsStore {
       case 'downloadRemoved':
         this.#pending.delete(event.id);
         this.#missing.delete(event.id);
+        this.#moving.delete(event.id);
         if (this.#listed.delete(event.id)) this.#order = this.#order.filter((id) => id !== event.id);
         break;
       case 'progress':
         for (const tick of event.items) this.#tick(tick);
-        break;
+        this.#progress += 1;
+        return;
       default:
         return;
     }
@@ -81,12 +90,15 @@ export class DownloadsStore {
     return this.#missing;
   }
 
+  /** Instantané à jour, progression comprise. */
   get(id: string): DownloadSnapshot | undefined {
     void this.#revision;
+    void this.#progress;
     return this.#listed.get(id) ?? this.#pending.get(id);
   }
 
-  /** Liste filtrée, du plus récent au plus ancien. */
+  /** Liste filtrée, du plus récent au plus ancien. Recalculée seulement quand la liste change : la
+   *  progression des éléments rendus se lit par `get`. */
   list(view: ListView): DownloadSnapshot[] {
     void this.#revision;
     const search = view.search.trim().toLowerCase();
@@ -119,9 +131,12 @@ export class DownloadsStore {
   /** Téléchargements actifs et vitesse totale (barre d'état). */
   summary(): { active: number; speed: number } {
     void this.#revision;
+    void this.#progress;
     let active = 0;
     let speed = 0;
-    for (const d of this.#listed.values()) {
+    for (const id of this.#moving) {
+      const d = this.#listed.get(id);
+      if (!d) continue;
       if (d.status === 'downloading' || d.status === 'connecting') active += 1;
       speed += d.speedBytesPerSecond ?? 0;
     }
@@ -132,7 +147,22 @@ export class DownloadsStore {
     this.#pending.delete(download.id);
     const known = this.#listed.has(download.id);
     this.#listed.set(download.id, download);
-    if (!known) this.#reorder();
+    if (moving(download)) this.#moving.add(download.id);
+    else this.#moving.delete(download.id);
+    if (!known) this.#insert(download);
+  }
+
+  /** Place un nouvel élément dans l'ordre (recherche dichotomique, sans retrier toute la liste). */
+  #insert(download: DownloadSnapshot): void {
+    let low = 0;
+    let high = this.#order.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      const other = this.#listed.get(this.#order[middle] ?? '');
+      if (other && newestFirst(other, download) < 0) low = middle + 1;
+      else high = middle;
+    }
+    this.#order.splice(low, 0, download.id);
   }
 
   #tick(tick: ProgressTick): void {
@@ -148,9 +178,11 @@ export class DownloadsStore {
     else delete next.etaSeconds;
     if (tick.segments !== undefined) next.segments = tick.segments;
     map.set(tick.id, next);
+    if (map === this.#listed) this.#moving.add(tick.id);
   }
+}
 
-  #reorder(): void {
-    this.#order = [...this.#listed.values()].sort(newestFirst).map((d) => d.id);
-  }
+/** Compte dans `summary` : en cours, ou une vitesse encore annoncée. */
+function moving(d: DownloadSnapshot): boolean {
+  return d.status === 'downloading' || d.status === 'connecting' || d.speedBytesPerSecond !== undefined;
 }

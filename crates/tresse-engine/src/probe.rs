@@ -1,4 +1,8 @@
-//! Sonde du serveur (T2.3) : `GET Range: bytes=0-0`, sans lire le corps.
+//! Sonde du serveur (T2.3) : `GET Range: bytes=0-0`. Le corps d'une réponse partielle (un octet)
+//! est lu, pour que la connexion retourne au pool et serve au transfert (B-05) ; celui d'une
+//! réponse complète (serveur sans plages) ne l'est jamais.
+
+use std::time::Duration;
 
 use reqwest::StatusCode;
 use reqwest::header::{self, HeaderMap, HeaderValue};
@@ -27,11 +31,35 @@ pub struct RemoteFile {
     pub html: bool,
 }
 
+/// Corps lu au plus pour rendre la connexion : une réponse à `bytes=0-0` tient en un octet (206)
+/// ou en quelques-uns (416) ; au-delà, ou trop lent, la connexion est simplement fermée.
+const MAX_DRAINED: usize = 16 * 1024;
+const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
+
 /// Interroge le serveur.
 pub async fn probe(http: &Http, context: &RequestContext) -> Result<RemoteFile, EngineError> {
     let mut extra = HeaderMap::new();
     extra.insert(header::RANGE, HeaderValue::from_static("bytes=0-0"));
-    let fetched = http.get(context, &extra).await?;
+    let mut fetched = http.get(context, &extra).await?;
+    let remote = read_answer(&fetched)?;
+    if remote.ranges == RangeSupport::Supported {
+        let _ = tokio::time::timeout(DRAIN_TIMEOUT, drain(&mut fetched.response)).await;
+    }
+    Ok(remote)
+}
+
+/// Lit le petit corps d'une réponse partielle, sans dépasser `MAX_DRAINED`.
+async fn drain(response: &mut reqwest::Response) {
+    let mut read = 0_usize;
+    while read <= MAX_DRAINED {
+        match response.chunk().await {
+            Ok(Some(chunk)) => read = read.saturating_add(chunk.len()),
+            Ok(None) | Err(_) => return,
+        }
+    }
+}
+
+fn read_answer(fetched: &crate::client::Fetched) -> Result<RemoteFile, EngineError> {
     let response = &fetched.response;
     let status = response.status();
     let headers = response.headers();

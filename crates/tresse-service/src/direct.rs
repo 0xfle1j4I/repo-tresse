@@ -236,6 +236,7 @@ impl Recorder {
                     failure: None,
                     plan: self.record.as_ref().and_then(|r| r.plan.clone()),
                     downloaded_without_plan: ByteCount::ZERO,
+                    announced_size: remote.size,
                     ranges: remote.ranges,
                     validators: Validators {
                         etag: remote.validator.clone().filter(|v| v.starts_with('"')),
@@ -277,6 +278,7 @@ impl Recorder {
                         state: DownloadState::Downloading,
                         plan: plan.clone(),
                         downloaded_without_plan: *received,
+                        announced_size: self.record.as_ref().and_then(|r| r.announced_size),
                         attempts: 0,
                     });
                 }

@@ -185,12 +185,27 @@ impl Analysis {
         heights
     }
 
-    /// Qualités à proposer : meilleure, hauteurs standard jusqu'à la plus grande disponible, puis
-    /// audio seul. Tailles estimées pour une vidéo seule ; toutes les hauteurs pour une playlist,
-    /// dont les formats ne sont pas encore connus.
+    /// Plus grande hauteur que yt-dlp donnera dans ce format : en mode compatible, il prend d'abord
+    /// le H.264 (`-S vcodec:h264`), donc la plus grande hauteur en H.264 s'il y en a une.
+    fn top_height(&self, compatibility: Compatibility) -> Option<u32> {
+        let h264 = self
+            .formats
+            .iter()
+            .filter(|f| f.has_video() && f.is_h264())
+            .filter_map(|f| f.height)
+            .max();
+        match (compatibility, h264) {
+            (Compatibility::Compatible, Some(height)) if height > 0 => Some(height),
+            _ => self.available_heights().first().copied(),
+        }
+    }
+
+    /// Qualités à proposer : meilleure, hauteurs standard jusqu'à la plus grande que ce format
+    /// donnera, puis audio seul. Tailles estimées pour une vidéo seule ; toutes les hauteurs pour une
+    /// playlist, dont les formats ne sont pas encore connus.
     pub fn offers(&self, compatibility: Compatibility) -> Vec<Offer> {
         let single = !self.is_playlist;
-        let max = self.available_heights().first().copied().filter(|_| single);
+        let max = self.top_height(compatibility).filter(|_| single);
         let mut qualities = vec![MediaQuality::Best];
         qualities.extend(
             STANDARD_HEIGHTS
@@ -392,7 +407,7 @@ mod tests {
     use tresse_core::{Compatibility, HttpUrl, MediaQuality};
 
     use super::{Analysis, MAX_ENTRIES, Offer};
-    use crate::MediaError;
+    use crate::{MediaError, arguments::max_height};
 
     const VIDEO_JSON: &str = r#"{
       "_type": "video", "title": "Mon clip", "uploader": "Artiste", "duration": 177,
@@ -513,6 +528,51 @@ mod tests {
                 quality: MediaQuality::Best,
                 estimated_bytes: Some(1000)
             }
+        );
+    }
+
+    #[test]
+    fn compatible_offers_stop_at_the_highest_h264_height() {
+        // 4K seulement en AV1 : en MP4 compatible, yt-dlp donnerait du 1080p (H.264).
+        let info = Analysis::parse(VIDEO_JSON, &requested()).unwrap();
+        let heights = |compatibility| -> Vec<MediaQuality> {
+            info.offers(compatibility)
+                .iter()
+                .map(|o| o.quality)
+                .filter(|q| max_height(*q).is_some())
+                .collect()
+        };
+        assert_eq!(
+            heights(Compatibility::Compatible),
+            [
+                MediaQuality::P1080,
+                MediaQuality::P720,
+                MediaQuality::P480,
+                MediaQuality::P360
+            ]
+        );
+        assert_eq!(
+            heights(Compatibility::BestQuality),
+            [
+                MediaQuality::P2160,
+                MediaQuality::P1440,
+                MediaQuality::P1080,
+                MediaQuality::P720,
+                MediaQuality::P480,
+                MediaQuality::P360
+            ]
+        );
+    }
+
+    #[test]
+    fn without_h264_compatible_offers_keep_every_height() {
+        let json = r#"{ "title": "VP9", "duration": 10, "formats": [
+            { "format_id": "313", "ext": "webm", "height": 2160, "vcodec": "vp9", "acodec": "none", "filesize": 1000 }
+        ] }"#;
+        let info = Analysis::parse(json, &requested()).unwrap();
+        assert_eq!(
+            info.offers(Compatibility::Compatible)[1].quality,
+            MediaQuality::P2160
         );
     }
 

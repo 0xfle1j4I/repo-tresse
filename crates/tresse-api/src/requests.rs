@@ -227,6 +227,91 @@ pub struct Affected {
     pub affected: u32,
 }
 
+/// `setSchedule` : départ programmé de la file (ajout compatible du 2026-12-14).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
+pub struct ScheduleRequest {
+    /// Heure de départ (RFC 3339, à venir, une semaine au plus) ; absente = annuler.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+}
+
+/// Réponse de `getSchedule` et de `setSchedule`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(optional_fields)]
+pub struct Schedule {
+    /// Heure de départ programmée (RFC 3339, UTC) ; absente = aucune.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+}
+
+/// `checkUpdate` : nouvelle version publiée (NEW-29, ajout compatible du 2026-12-15).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(optional_fields)]
+pub struct CheckUpdateRequest {
+    /// Interroge les versions publiées maintenant ; sinon, renvoie le dernier résultat connu.
+    #[serde(default)]
+    pub now: bool,
+}
+
+/// Réponse de `checkUpdate`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(optional_fields)]
+pub struct UpdateStatus {
+    /// Version de cette application.
+    pub current: String,
+    /// Dernière interrogation réussie (RFC 3339, UTC) ; absente = jamais.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked_at: Option<String>,
+    /// Version plus récente que `current` ; absente = à jour (ou jamais vérifié).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub available: Option<AvailableUpdate>,
+}
+
+/// Version publiée plus récente que l'application.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct AvailableUpdate {
+    /// Numéro (`X.Y.Z` ou `X.Y.Z-beta.N`).
+    pub version: String,
+    /// Version de test (pre-release).
+    pub test: bool,
+}
+
+/// Adresses demandées au plus par `findByAddress` (autant que la fenêtre Ajouter en accepte).
+pub const MAX_FIND_ADDRESSES: usize = 200;
+
+/// `findByAddress` : téléchargements déjà présents pour ces adresses (fenêtre Ajouter), pour reprendre
+/// au lieu d'ajouter un doublon (ajout compatible du 2026-12-14).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FindByAddressRequest {
+    /// Adresses saisies (`MAX_FIND_ADDRESSES` au plus) ; une adresse invalide est ignorée.
+    pub urls: Vec<String>,
+}
+
+/// Un téléchargement déjà présent pour une adresse.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundDownload {
+    /// Adresse, telle que demandée (`findByAddress`) ou celle du téléchargement (`findSameAddress`).
+    pub url: String,
+    /// Le plus récent des téléchargements de cette adresse (captures en attente exclues).
+    pub download: DownloadSnapshot,
+}
+
+/// Réponse de `findByAddress` et de `findSameAddress`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct FoundDownloads {
+    /// Au plus un par adresse, dans l'ordre de la demande.
+    pub found: Vec<FoundDownload>,
+}
+
 /// `listMissingFiles` : téléchargements terminés dont le fichier n'est plus sur le disque (supprimé
 /// ou déplacé hors de Tresse), pour les retirer de la liste.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

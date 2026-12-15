@@ -413,13 +413,16 @@ const fn event_name(event: &BackendEvent) -> &'static str {
         BackendEvent::ClipboardLink { .. } => "clipboardLink",
         BackendEvent::ToolsProgress { .. } => "toolsProgress",
         BackendEvent::SettingsChanged { .. } => "settingsChanged",
+        BackendEvent::ScheduleChanged { .. } => "scheduleChanged",
+        BackendEvent::UpdateAvailable { .. } => "updateAvailable",
     }
 }
 
 #[tokio::test(start_paused = true)]
 async fn every_service_event_of_the_contract_is_replayed() {
-    // `resync` vient de la couche de bureau (abonné en retard) et `activateRequested` de
-    // l'instance unique (phase 7) : tous les autres sont produits par le service.
+    // `resync` vient de la couche de bureau (abonné en retard), `activateRequested` de l'instance
+    // unique (phase 7) et `updateAvailable` des versions publiées, que la simulation n'interroge
+    // jamais (NEW-29) : tous les autres sont produits par le service.
     let expected = [
         "downloadAdded",
         "downloadChanged",
@@ -432,6 +435,7 @@ async fn every_service_event_of_the_contract_is_replayed() {
         "linksRequested",
         "toolsProgress",
         "settingsChanged",
+        "scheduleChanged",
         "clipboardLink",
     ];
     let service = launch(Scenario::Empty);
@@ -456,6 +460,10 @@ async fn every_service_event_of_the_contract_is_replayed() {
     let settings = service.settings().await.unwrap();
     service
         .update_settings(UpdateSettingsRequest { settings })
+        .await
+        .unwrap();
+    service
+        .set_schedule(tresse_api::ScheduleRequest { at: None })
         .await
         .unwrap();
     let mut seen = std::collections::BTreeSet::new();

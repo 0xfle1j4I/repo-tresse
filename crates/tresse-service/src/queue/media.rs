@@ -34,7 +34,7 @@ use tresse_media::info::Analysis;
 use tresse_media::install::InstallProgress;
 use tresse_media::progress::{MediaProgress, Phase};
 use tresse_media::tools::{Source, Tool, ToolState, tool_paths};
-use tresse_media::ytdlp::MediaFailure;
+use tresse_media::ytdlp::{FIRST_ANALYSIS_TIMEOUT, MediaFailure, analysis_timeout};
 use tresse_store::{Progress, StoredDownload, Validators};
 
 use super::commands::{chosen_dir, new_id, parse_url};
@@ -143,6 +143,8 @@ pub(crate) struct AnalyzeJob {
     pub scope: Scope,
     /// Navigateur dont lire les cookies (réglage).
     pub cookies: Option<CookieBrowser>,
+    /// Délai maximal (`MediaState::timeout`).
+    pub timeout: Duration,
 }
 
 /// Note d'origine demandée par les réglages (NEW-07).
@@ -254,6 +256,8 @@ pub(super) struct MediaState {
     cache: VecDeque<(CacheKey, Instant, Analysis)>,
     /// Analyses en cours (ou qui attendent les outils) et les demandes qui s'y sont rattachées.
     running: Vec<(CacheKey, Vec<Reply<api::MediaInfo>>)>,
+    /// Une analyse a abouti depuis le lancement : les outils démarrent vite.
+    proven: bool,
 }
 
 impl Default for MediaState {
@@ -266,11 +270,22 @@ impl Default for MediaState {
             stop: CancellationToken::new(),
             cache: VecDeque::new(),
             running: Vec::new(),
+            proven: false,
         }
     }
 }
 
 impl MediaState {
+    /// Délai d'une analyse : long tant qu'aucune n'a abouti depuis le lancement (premier
+    /// démarrage des outils, parfois très lent), habituel ensuite.
+    fn timeout(&self, scope: Scope) -> Duration {
+        if self.proven {
+            analysis_timeout(scope)
+        } else {
+            FIRST_ANALYSIS_TIMEOUT.max(analysis_timeout(scope))
+        }
+    }
+
     fn cached(&mut self, key: &CacheKey) -> Option<Analysis> {
         let now = Instant::now();
         self.cache
@@ -382,6 +397,7 @@ impl<R: Runner> Queue<R> {
             failure: None,
             plan: None,
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             // yt-dlp reprend ses fichiers de travail : une pause garde la progression.
             ranges: RangeSupport::Supported,
             validators: Validators::default(),
@@ -433,6 +449,7 @@ impl<R: Runner> Queue<R> {
             url,
             scope,
             cookies,
+            timeout: self.media.timeout(scope),
         };
         self.media.analyses += 1;
         self.media.running.push((key.clone(), Vec::new()));
@@ -478,6 +495,7 @@ impl<R: Runner> Queue<R> {
             url,
             scope: Scope::Single,
             cookies: None,
+            timeout: self.media.timeout(Scope::Single),
         };
         self.spawn_analysis(job, key, None);
     }
@@ -506,6 +524,7 @@ impl<R: Runner> Queue<R> {
         let replies = reply.into_iter().chain(self.media.finished(&key));
         match result {
             Ok(analysis) => {
+                self.media.proven = true;
                 let info = media_info_to_api(&analysis, self.settings.media_compatibility);
                 self.media.remember(key, analysis);
                 for reply in replies {
@@ -740,7 +759,7 @@ impl<R: Runner> Queue<R> {
             entry.live = update.downloaded;
             entry.meter.record(now, update.downloaded);
             if update.total.is_some() {
-                entry.size_hint = update.total;
+                entry.record.announced_size = update.total.map(ByteCount::new);
             }
             phase_changed = entry.media_phase != update.phase;
             entry.media_phase = update.phase;
@@ -762,6 +781,7 @@ impl<R: Runner> Queue<R> {
                     state: stored.state,
                     plan: None,
                     downloaded_without_plan: stored.downloaded_without_plan,
+                    announced_size: stored.announced_size,
                     attempts: stored.attempts,
                 });
             }
@@ -807,7 +827,7 @@ impl<R: Runner> Queue<R> {
                 // l'estimation annoncée pendant le transfert (recette du 2026-12-01 : "93 %" et
                 // 37,6 Mo affichés pour un fichier fini de 36,7 Mo).
                 entry.engine_name = Some(finished.file_name.clone());
-                entry.size_hint = Some(finished.size.get());
+                entry.record.announced_size = Some(finished.size);
             }
             entry.live = entry.durable();
         }

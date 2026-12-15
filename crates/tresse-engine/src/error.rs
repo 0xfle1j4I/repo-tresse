@@ -54,6 +54,9 @@ pub enum EngineError {
     /// Plus aucune connexion n'avance et des segments restent à télécharger.
     #[error("plus aucune connexion ne progresse")]
     NoProgress,
+    /// Petit document plus grand que prévu (`Engine::fetch_document`).
+    #[error("réponse trop grande")]
+    TooLarge,
 }
 
 impl EngineError {
@@ -64,10 +67,12 @@ impl EngineError {
             Self::Network(error) if error.is_timeout() => ObservedError::Stalled,
             Self::Network(_) | Self::InvalidProxy => ObservedError::ConnectionLost,
             Self::Stalled | Self::NoProgress => ObservedError::Stalled,
-            Self::TooManyRedirects | Self::BadRedirect | Self::WebPage | Self::UnexpectedRange => {
-                ObservedError::Explained(ErrorKind::Content)
-            }
-            Self::FileChanged => ObservedError::Explained(ErrorKind::Content),
+            Self::TooManyRedirects
+            | Self::BadRedirect
+            | Self::WebPage
+            | Self::UnexpectedRange
+            | Self::FileChanged
+            | Self::TooLarge => ObservedError::Explained(ErrorKind::Content),
             Self::ExpiredLink => ObservedError::Explained(ErrorKind::Forbidden),
             Self::ResumeRefused => ObservedError::Explained(ErrorKind::Busy),
             Self::Disk(_) => ObservedError::DiskWrite,

@@ -140,6 +140,19 @@ pub enum BackendEvent {
         /// Nouveaux réglages.
         settings: Settings,
     },
+    /// Départ programmé de la file modifié, annulé ou passé (ajout compatible du 2026-12-14).
+    ScheduleChanged {
+        /// Heure de départ (RFC 3339, UTC) ; absente = aucune.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        at: Option<String>,
+    },
+    /// Vérification quotidienne : une version plus récente est publiée (NEW-29, ajout compatible
+    /// du 2026-12-15). Annoncée une fois par version et par session.
+    UpdateAvailable {
+        /// La version.
+        update: crate::AvailableUpdate,
+    },
 }
 
 /// Données d'ouverture d'une fenêtre secondaire (lues une fois par la fenêtre).

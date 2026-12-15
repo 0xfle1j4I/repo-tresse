@@ -5,15 +5,67 @@ l'utilisateur ou pour le contrat backend / frontend.
 
 ## Non publié
 
+## 0.2.0 - 2026-12-15
+
 ### Corrigé
+- Windows : l'extension du navigateur joint enfin Tresse sur un PC sans le redistribuable Visual
+  C++ (tresse-host.exe ne démarrait pas : "Error when communicating with the native messaging
+  host") ; le runtime est maintenant lié dans le programme, et la publication le vérifie.
+- Réglages > Navigateur : chemin de l'extension affiché sans le préfixe `\\?\` de Windows ; "Copier le
+  chemin" marche dès le premier clic après être revenu dans la fenêtre ; Edge : "Charger
+  l'extension décompressée" (son libellé), Chrome et les autres : "non empaquetée".
+- Windows : F5 et Ctrl+R ne rechargent plus l'interface (recherche et sélection perdues), Ctrl+P
+  n'ouvre plus la boîte d'impression ; les raccourcis du navigateur intégré sont neutralisés dans
+  toutes les fenêtres.
+- Un téléchargement sans plan de segments (serveur sans plages, vidéo, capture coupée avant sa
+  première progression enregistrée) revient après un redémarrage avec sa taille, au lieu de
+  "Taille inconnue".
+- Extension : sur le fil TikTok ("Pour toi", "Abonnements", "Explorer"), "Télécharger cette vidéo"
+  envoyait l'accueil de TikTok ("Aucune vidéo ni musique reconnue") ; il envoie maintenant la vidéo
+  affichée (EXT-26).
 - Paquet Arch (Arch, Garuda, Manjaro, Omarchy) : l'extension du navigateur est construite et livrée
   (`/usr/share/tresse-desktop/extension`, `pkgrel=2`) ; avant, Réglages > Navigateur ne trouvait
   aucun fichier à charger.
 - Réglages > Navigateur : "Ajouter l'extension" n'ouvre plus le gestionnaire de fichiers ; le
   chemin de l'extension est copié (bouton "Copier le chemin") et se colle dans le sélecteur du
   navigateur (Ctrl+L, Ctrl+V, Entrée), famille Chromium comprise.
+- Réglages > Navigateur sous Windows : étapes adaptées au sélecteur de Windows (Firefox : chemin
+  collé dans "Nom du fichier", Ctrl+L l'aurait ouvert dans une autre application ; Chrome, Edge :
+  "Sélectionner un dossier" après Entrée).
+- Première vidéo d'une session : l'analyse dispose de 5 minutes au lieu de 2. Juste après
+  l'installation des outils vidéo, l'antivirus peut retenir longtemps leur premier lancement ;
+  l'analyse finissait en "a pris trop de temps" et ne réussissait qu'au deuxième essai.
 
 ### Ajouté
+- Installation en une ligne sous Linux :
+  `curl -fsSL https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.sh | sh`
+  (.deb, .rpm ou archive dans ~/.local selon la distribution, empreinte vérifiée ; attend la fin
+  des mises à jour automatiques d'apt au lieu d'échouer ; `--test` pour la version de test,
+  `--desinstaller`). Nouvelle archive Linux générique
+  (`Tresse-<version>-linux-x86_64.tar.gz`) pour Arch, Omarchy, openSUSE et les autres.
+- Windows, en une ligne dans PowerShell :
+  `irm https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.ps1 | iex`
+  (dernier installateur, empreinte vérifiée, installation pour l'utilisateur seul).
+- Nouvelles versions : Tresse vérifie une fois par jour s'il existe une version plus récente et
+  l'annonce (bandeau de la fenêtre principale, À propos > Rechercher maintenant) ; rien n'est
+  installé sans vous, "Voir la version" ouvre sa page. Réglages > Général : vérification
+  désactivable, versions de test sur demande (contrat : `checkUpdate`, `openUpdatePage`, événement
+  `updateAvailable`, réglages `checkUpdates` et `testVersions`, ajouts compatibles).
+- Départ programmé : le bouton horloge de la fenêtre principale fait repartir, à l'heure choisie,
+  tout ce qui est en pause ou en échec (gardé au redémarrage ; contrat : `getSchedule`,
+  `setSchedule`, événement `scheduleChanged`, ajouts compatibles).
+- Adresse déjà dans la liste : Ajouter le signale pendant la saisie et reprend le téléchargement en
+  pause ou en échec au lieu d'en créer un second ; la fenêtre de capture propose "Reprendre
+  celui-ci". Une adresse déjà téléchargée donne une nouvelle copie, signalée (contrat : opérations
+  `findByAddress` et `findSameAddress`, ajouts compatibles).
+- Coller (Ctrl+V) ou glisser un lien sur la fenêtre principale ouvre Ajouter avec cette adresse.
+- Vidéos en "MP4 compatible" : plus de 4K ni de 2K proposées quand le résultat serait du 1080p (le
+  H.264 s'arrête là) ; la liste des qualités suit le format choisi (contrat : champ facultatif
+  `MediaInfo.qualitiesByFormat`).
+- Nouvelle interface : palette graphite et or, police Bricolage Grotesque, coins arrondis, fenêtres
+  redessinées ; Réglages > Apparence (police, taille du texte, densité de la liste).
+- Fenêtre "Télécharger une vidéo" : bouton "Plus tard", qui ajoute la vidéo (ou les vidéos cochées
+  d'une playlist) à la liste en pause, pour tout lancer plus tard.
 - Mise à jour par-dessus une version installée, réglages et liste conservés
   (docs/installation.md, "Mettre à jour ou réinstaller") : `scripts/installer.sh` ferme Tresse
   s'il est ouvert (après confirmation) puis le relance, et signale une seconde installation dans
@@ -34,6 +86,14 @@ l'utilisateur ou pour le contrat backend / frontend.
 - "N sélectionnés sur M" et "Désélectionner" toujours visibles, annoncés aux lecteurs d'écran.
 
 ### Modifié
+- Fenêtre vidéo : au premier usage, l'installation des outils vidéo (yt-dlp, Deno, FFmpeg) affiche
+  sa progression au lieu de rester sur "Analyse de la page..." pendant plusieurs minutes.
+- Téléchargements plus économes : la connexion qui interroge le serveur sert aussi au transfert (un
+  aller-retour de moins par fichier), mémoire bornée (3 téléchargements à 8 connexions : 186 Mio ->
+  59 Mio), écriture durable sur le disque tous les 256 Mio au lieu de 64.
+- Liste plus légère avec des milliers d'éléments : la progression ne recalcule plus la liste
+  filtrée ni les compteurs (4 fois moins de travail par seconde à 10 000 éléments) ; un ajout ne
+  retrie plus toute la liste.
 - Réglages > Navigateur : le chemin de l'extension est affiché, copié pour Firefox et LibreWolf (ou
   copiable par un bouton) ; les étapes indiquent Ctrl+L, Ctrl+V, Entrée dans le sélecteur de
   fichiers au lieu de chercher le fichier dans `/usr`.
@@ -41,7 +101,6 @@ l'utilisateur ou pour le contrat backend / frontend.
   année, "28/11/2025" avant ; la date complète s'affiche au survol.
 - Textes de l'interface raccourcis (réglages, fenêtres, conseils d'échec, étapes de l'extension) ;
   les raccourcis clavier s'affichent comme des touches.
-- Nom "Tresse" en police Monoton (lettres en brins parallèles, licence OFL), embarquée.
 
 ## 0.1.1 - 2026-12-02 (version d'essai)
 

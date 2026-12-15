@@ -55,7 +55,8 @@ auteur, dépôt, téléchargements, licence acceptée par `deny.toml`).
 | typescript, svelte-check | 6.0.3, 4.7.8 | Typage strict, avertissements bloquants |
 | vitest | 5.1.2 | Tests unitaires (format, magasin, adresses, liens) |
 | @tauri-apps/cli | 2.12.6 | `npm run tauri dev` / `build` |
-| @fontsource-variable/inter, @fontsource/jetbrains-mono, @fontsource/monoton | 5.3.0 | Polices embarquées (OFL), aucune ressource distante |
+| @fontsource-variable/bricolage-grotesque | 5.3.1 | Police de l'interface (OFL, refonte 2026-12-14 ; 5.3.2 écartée : moins de 72 h), aucune ressource distante |
+| @fontsource/jetbrains-mono | 5.3.0 | Police technique (OFL), aucune ressource distante |
 
 | axe-core | 4.14.1 (2026-11-16, MPL-2.0, sans dépendance) | Analyse d'accessibilité des tests de bout en bout (développement seulement, jamais livrée) |
 

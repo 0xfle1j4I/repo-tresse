@@ -189,6 +189,51 @@ pub async fn setup_extension(
     Ok(ExtensionSetup {
         extensions_page: browser.extensions_page.to_owned(),
         page_opened,
-        package: package.map(|path| path.to_string_lossy().into_owned()),
+        package: package.map(|path| displayable(&path)),
     })
+}
+
+/// Chemin à montrer et à coller dans le sélecteur du navigateur : sans le préfixe `\\?\` que
+/// Windows ajoute au dossier des ressources (`\\?\C:\Users\...`), illisible pour l'utilisateur.
+/// Seuls les chemins de lecteur et UNC sont raccourcis ; les autres restent tels quels.
+fn displayable(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if let Some(share) = text.strip_prefix(r"\\?\UNC\") {
+        return format!(r"\\{share}");
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) if is_drive_path(rest) => rest.to_owned(),
+        _ => text.into_owned(),
+    }
+}
+
+/// `C:\...` : une lettre de lecteur, deux-points, séparateur.
+fn is_drive_path(text: &str) -> bool {
+    matches!(text.as_bytes(), [letter, b':', b'\\', ..] if letter.is_ascii_alphabetic())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn displayable_drops_the_verbatim_prefix_of_windows() {
+        let shown = |text: &str| displayable(Path::new(text));
+        assert_eq!(
+            shown(r"\\?\C:\Users\a\AppData\Local\Tresse\extension\chromium"),
+            r"C:\Users\a\AppData\Local\Tresse\extension\chromium"
+        );
+        assert_eq!(
+            shown(r"\\?\UNC\serveur\partage\ext"),
+            r"\\serveur\partage\ext"
+        );
+        // Volume sans lettre, chemin ordinaire, chemin Linux : inchangés.
+        assert_eq!(shown(r"\\?\Volume{1}\ext"), r"\\?\Volume{1}\ext");
+        assert_eq!(shown(r"C:\Tresse\ext"), r"C:\Tresse\ext");
+        assert_eq!(
+            shown("/usr/share/tresse-desktop/extension"),
+            "/usr/share/tresse-desktop/extension"
+        );
+        assert_eq!(shown(r"\\?\"), r"\\?\");
+    }
 }

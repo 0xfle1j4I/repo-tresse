@@ -9,16 +9,20 @@ import type {
   ClassifyResult,
   DownloadSnapshot,
   MediaInfo,
+  QualityChoice,
   SegmentSnapshot,
   Settings,
   ToolsStatus,
   WindowPayload,
 } from '#lib/types.ts';
 import type { Transport } from './transport';
+import { version } from '../../../package.json';
 
 const MIB = 1024 * 1024;
 const listeners: ((event: BackendEvent) => void)[] = [];
 const items = new Map<string, DownloadSnapshot>();
+/** Départ programmé (aperçu : gardé, jamais déclenché). */
+let scheduledAt: string | undefined;
 let counter = 0;
 
 let settings: Settings = {
@@ -39,6 +43,8 @@ let settings: Settings = {
   showFailureWindow: true,
   startWithSystem: false,
   recordOriginUrl: false,
+  checkUpdates: true,
+  testVersions: false,
   theme: 'system',
 };
 
@@ -114,6 +120,8 @@ function seed(): void {
     make('tutoriel-svelte.mp4', { totalBytes: 540 * MIB, category: 'videos' }),
     // Capture en attente de confirmation (fenêtre capture/00000000-0000-4000-8000-000000000011).
     make('debian-13-amd64-netinst.iso', { totalBytes: 754 * MIB, status: 'pendingConfirmation', segments: capture, downloadedBytes: sum(capture), speedBytesPerSecond: 31 * MIB, sourceHost: 'cdimage.debian.org' }),
+    // Capture d'une adresse déjà dans la liste (NEW-27 : fenêtre capture/00000000-0000-4000-8000-000000000012).
+    make('blender-5.0-linux-x64.tar.xz', { totalBytes: 412 * MIB, status: 'pendingConfirmation', downloadedBytes: 0 }),
   ];
   for (const d of list) items.set(d.id, d);
 }
@@ -207,19 +215,33 @@ function classify(url: string): ClassifyResult {
   return { kind: media ? 'media' : 'file', category, ...(name ? { fileName: name } : {}) };
 }
 
+// Comme sur YouTube : la 4K n'existe qu'en AV1 / VP9, donc seulement en MKV.
+const mkvQualities: QualityChoice[] = [
+  { quality: '2160', label: '2160p (4K)', estimatedBytes: 3500 * MIB },
+  { quality: '1080', label: '1080p', estimatedBytes: 1100 * MIB },
+  { quality: '720', label: '720p', estimatedBytes: 570 * MIB },
+  { quality: '480', label: '480p', estimatedBytes: 285 * MIB },
+  { quality: 'mp3', label: 'Audio seul, MP3', estimatedBytes: 42 * MIB },
+];
+const mp4Qualities: QualityChoice[] = [
+  { quality: '1080', label: '1080p', estimatedBytes: 1300 * MIB },
+  { quality: '720', label: '720p', estimatedBytes: 640 * MIB },
+  { quality: '480', label: '480p', estimatedBytes: 300 * MIB },
+  { quality: 'mp3', label: 'Audio seul, MP3', estimatedBytes: 42 * MIB },
+];
+
+function byFileName(name: string): DownloadSnapshot | undefined {
+  return name === '' ? undefined : [...items.values()].find((d) => d.status !== 'pendingConfirmation' && d.fileName === decodeURIComponent(name));
+}
+
 function analyzeFake(url: string, playlist: boolean): MediaInfo {
   const host = new URL(url).host;
   return {
     title: 'Conférence Rust 2026, épisode 7 (VF)',
     site: host,
     durationSeconds: 1834,
-    qualities: [
-      { quality: '2160', label: '2160p (4K)', estimatedBytes: 3500 * MIB },
-      { quality: '1080', label: '1080p', estimatedBytes: 1100 * MIB },
-      { quality: '720', label: '720p', estimatedBytes: 570 * MIB },
-      { quality: '480', label: '480p', estimatedBytes: 285 * MIB },
-      { quality: 'mp3', label: 'Audio seul, MP3', estimatedBytes: 42 * MIB },
-    ],
+    qualities: mp4Qualities,
+    qualitiesByFormat: { compatible: mp4Qualities, bestQuality: mkvQualities },
     ...(playlist
       ? { playlist: { title: 'Conférence Rust 2026', entries: Array.from({ length: 6 }, (_, i) => ({ index: i + 1, title: `Épisode ${i + 1} (VF)`, url: `${url}&e=${i + 1}`, durationSeconds: 1500 + i * 60 })) } }
       : {}),
@@ -280,7 +302,7 @@ type Handler = (args: Record<string, unknown>) => unknown;
 const request = <T>(args: Record<string, unknown>): T => args['request'] as T;
 
 const handlers: Record<string, Handler> = {
-  get_info: () => ({ apiVersion: 0, appVersion: '0.1.1', platform: 'linux', mode: 'simulation' }),
+  get_info: () => ({ apiVersion: 0, appVersion: version, platform: 'linux', mode: 'simulation' }),
   get_settings: () => settings,
   update_settings: (args) => {
     settings = request<{ settings: Settings }>(args).settings;
@@ -312,6 +334,34 @@ const handlers: Record<string, Handler> = {
   // Aperçu : le premier terminé passe pour supprimé hors de Tresse (filtre "Fichiers absents").
   list_missing_files: () => ({ ids: [...items.values()].filter((d) => d.status === 'completed').slice(0, 1).map((d) => d.id) }),
   pause_all: () => ({ affected: 0 }),
+  get_schedule: () => (scheduledAt ? { at: scheduledAt } : {}),
+  // `?mise-a-jour=0.2.0` (ou `0.2.0-beta.1`) : une version plus récente est annoncée (NEW-29).
+  check_update: () => {
+    const shown = new URLSearchParams(location.search).get('mise-a-jour');
+    return {
+      current: version,
+      checkedAt: new Date(Date.now() - 3_600_000).toISOString(),
+      ...(shown ? { available: { version: shown, test: shown.includes('-') } } : {}),
+    };
+  },
+  open_update_page: () => undefined,
+  set_schedule: (args) => {
+    scheduledAt = request<{ at?: string }>(args).at;
+    emit(scheduledAt ? { type: 'scheduleChanged', at: scheduledAt } : { type: 'scheduleChanged' });
+    return scheduledAt ? { at: scheduledAt } : {};
+  },
+  // Aperçu : les éléments n'ont pas d'adresse ; le dernier segment du chemin y tient lieu de nom.
+  find_by_address: (args) => ({
+    found: request<{ urls: string[] }>(args).urls.flatMap((url) => {
+      const download = byFileName(url.split('/').pop() ?? '');
+      return download ? [{ url, download }] : [];
+    }),
+  }),
+  find_same_address: (args) => {
+    const self = items.get(request<{ id: string }>(args).id);
+    const other = [...items.values()].find((d) => d !== self && d.status !== 'pendingConfirmation' && d.fileName === self?.fileName);
+    return { found: other && self ? [{ url: `https://${self.sourceHost}/${self.fileName ?? ''}`, download: other }] : [] };
+  },
   remove_download: (args) => {
     const id = request<{ id: string }>(args).id;
     items.delete(id);
@@ -336,6 +386,11 @@ const handlers: Record<string, Handler> = {
   classify_link: (args) => classify(request<{ url: string }>(args).url),
   analyze_media: async (args) => {
     const req = request<{ url: string; scope: string }>(args);
+    // Comme le service : la première analyse installe les outils vidéo manquants.
+    if (tools.components.some((c) => c.state !== 'installed')) {
+      fakeInstall();
+      while (installing) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
     await new Promise((resolve) => setTimeout(resolve, 900));
     return analyzeFake(req.url, req.scope === 'playlist');
   },
@@ -389,6 +444,22 @@ const handlers: Record<string, Handler> = {
 };
 
 seed();
+fill(Number(new URLSearchParams(location.search).get('elements') ?? 0));
+
+/** `?elements=N` : N éléments de plus, pour mesurer la liste sous charge (tâche 22). */
+function fill(count: number): void {
+  const categories = ['archives', 'videos', 'music', 'documents', 'programs', 'images', 'other'] as const;
+  const limit = Number.isInteger(count) ? Math.min(count, 50_000) : 0;
+  for (let n = 0; n < limit; n += 1) {
+    const downloading = n % 500 === 0;
+    const d = make(`fichier-${String(n).padStart(5, '0')}.bin`, {
+      totalBytes: (1 + (n % 97)) * MIB,
+      category: categories[n % categories.length] ?? 'other',
+      ...(downloading ? { status: 'downloading', downloadedBytes: 0, speedBytesPerSecond: 2 * MIB } : {}),
+    });
+    items.set(d.id, d);
+  }
+}
 
 export const previewTransport: Transport = {
   async call<T>(command: string, args?: Record<string, unknown>): Promise<T> {

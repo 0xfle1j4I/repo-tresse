@@ -110,8 +110,6 @@ pub(super) struct Entry {
     pub retry_due: Option<Instant>,
     /// Octets reçus en direct (affichage).
     pub live: u64,
-    /// Taille annoncée par la sonde, avant le premier plan.
-    pub size_hint: Option<u64>,
     /// Nom que le moteur donne au fichier : un autre nom demandé en route est appliqué à la fin.
     pub engine_name: Option<FileName>,
     /// Vitesse.
@@ -141,7 +139,6 @@ impl Entry {
             running: None,
             retry_due: None,
             live: 0,
-            size_hint: None,
             engine_name: None,
             meter: Meter::default(),
             moving: false,
@@ -187,9 +184,8 @@ impl Entry {
             .plan
             .as_ref()
             .map(|plan| plan.total().get())
-            .or(self.size_hint)
-            // Terminé sans plan (serveur sans plages) : la taille est ce qui a été reçu, même après
-            // un redémarrage (la taille annoncée n'est gardée qu'en mémoire).
+            .or(self.record.announced_size.map(tresse_core::ByteCount::get))
+            // Terminé sans plan ni taille annoncée (serveur muet) : la taille est ce qui a été reçu.
             .or_else(|| (self.record.state == DownloadState::Completed).then(|| self.durable()))
     }
 
@@ -442,6 +438,7 @@ mod tests {
             failure: None,
             plan: None,
             downloaded_without_plan: ByteCount::new(1234),
+            announced_size: None,
             ranges: RangeSupport::Unsupported,
             validators: Validators::default(),
             attempts: 0,

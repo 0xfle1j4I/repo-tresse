@@ -83,6 +83,7 @@ impl<R: Runner> Queue<R> {
             Internal::ToolsProgress(step) => self.on_tools_progress(step),
             Internal::ToolsInstalled(result) => self.on_tools_installed(result).await,
             Internal::Analyzed { key, result, reply } => self.on_analyzed(key, result, reply),
+            Internal::Releases(result) => self.on_releases(result).await,
             Internal::Moved {
                 id,
                 from,
@@ -156,7 +157,7 @@ impl<R: Runner> Queue<R> {
             last_modified: remote.validator.clone().filter(|_| etag.is_none()),
             etag,
         };
-        entry.size_hint = remote.size.map(ByteCount::get);
+        entry.record.announced_size = remote.size;
         let _ = self.transition(index, DownloadEvent::ProbeSucceeded);
         // Base indisponible : l'état en mémoire reste juste, le prochain enregistrement rattrape.
         let _ = self.save(index).await;
@@ -180,6 +181,7 @@ impl<R: Runner> Queue<R> {
             state: stored.state,
             plan: stored.plan,
             downloaded_without_plan: stored.downloaded_without_plan,
+            announced_size: stored.announced_size,
             attempts: stored.attempts,
         });
     }

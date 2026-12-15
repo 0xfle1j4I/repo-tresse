@@ -10,6 +10,7 @@ import {
   classifyMediaResponse,
   cleanTitle,
   DEFAULT_SETTINGS,
+  feedVideoUrl,
   HOST_NAME,
   isMagnet,
   isMediaSite,
@@ -245,7 +246,7 @@ function updateTabMedia(tabId: number, update: (list: MediaEntry[]) => MediaEntr
     .then(async () => {
       const list = update(await getTabMedia(tabId));
       await chrome.storage.session.set({ [mediaKey(tabId)]: list });
-      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#471396" }).catch(() => {});
+      await chrome.action.setBadgeBackgroundColor({ tabId, color: "#222831" }).catch(() => {});
       await chrome.action.setBadgeText({ tabId, text: list.length ? String(list.length) : "" }).catch(() => {});
     })
     .catch(() => {});
@@ -385,6 +386,10 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
   const referrer = webUrl(message["referrer"]);
   const pageTitle = text(message["pageTitle"]);
   const sourceUrl = webUrl(message["sourceUrl"]);
+  // Bouton d'un lecteur : la vidéo affichée, même quand le fil garde l'adresse de l'accueil (EXT-26).
+  const videoUrl = pageUrl && feedVideoUrl(pageUrl, text(message["playerId"], 64));
+  // Le titre du fil ("TikTok - Make Your Day") ne nomme pas cette vidéo : l'application trouvera le sien.
+  const videoTitle = videoUrl === pageUrl ? pageTitle : undefined;
   switch (message["type"]) {
     case "bypass":
       bypassUntil = Date.now() + BYPASS_WINDOW_MS;
@@ -399,19 +404,19 @@ async function handle(message: Record<string, unknown>, sender: chrome.runtime.M
       return [...media.filter(own), ...media.filter((entry) => !own(entry))];
     }
     case "video":
-      if (!pageUrl) break;
+      if (!videoUrl) break;
       return await downloadVideo(
         tabId,
-        pageUrl,
+        videoUrl,
         referrer,
-        pageTitle,
+        videoTitle,
         sourceUrl,
         sender.documentId,
         message["waitForStream"] === true,
       );
     case "prepare-video":
-      if (!pageUrl) break;
-      return await prepareVideo(tabId, pageUrl, referrer, pageTitle, sourceUrl, sender.documentId);
+      if (!videoUrl) break;
+      return await prepareVideo(tabId, videoUrl, referrer, videoTitle, sourceUrl, sender.documentId);
     case "download-media": {
       const media = readMedia(message["media"]);
       if (!media || !pageUrl) break;

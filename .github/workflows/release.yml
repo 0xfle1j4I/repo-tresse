@@ -1,8 +1,9 @@
 # Paquets de Tresse (ADR-0012, phase 9, version allégée) : installateur Windows (NSIS, par
-# utilisateur, sans droits administrateur) et archive portable, .deb et .rpm pour Linux, plus
-# SHA256SUMS.
-# - Tag vX.Y.Z (égal à la version de tauri.conf.json) : version GitHub publiée avec les paquets
-#   (marquée "version d'essai") ; vérifier avant le tag, sur les artefacts d'un lancement manuel.
+# utilisateur, sans droits administrateur) et archive portable, .deb, .rpm et archive générique
+# (installée dans ~/.local par install.sh) pour Linux, plus SHA256SUMS.
+# - Tag vX.Y.Z (égal à la version de tauri.conf.json) : version stable, publiée en "Latest".
+# - Tag vX.Y.Z-beta.N : version de test, publiée en pre-release (canal des testeurs : install.sh
+#   --test). Vérifier avant le tag, sur les artefacts d'un lancement manuel.
 # - Lancement manuel : paquets seulement, en artefacts du run (7 jours ; quota de stockage du compte).
 # Pas encore : signature Windows, minisign, SBOM, cargo auditable, attestation (phase 9).
 # Actions officielles épinglées par SHA ; écriture sur le dépôt seulement dans le job "publication".
@@ -80,6 +81,42 @@ jobs:
         run: |
           npm run tauri -- build --ci --bundles ${{ matrix.bundles }} \
             --config src-tauri/tauri.extension.json
+      # Un Windows sans le redistribuable Visual C++ n'a pas VCRUNTIME140.dll : un programme qui en
+      # dépend ne démarre pas (tresse-host.exe jusqu'à la 0.2.0, extension injoignable). Les deux
+      # programmes livrés lient ce runtime (tauri-build, apps/tresse-host/build.rs) ; la Universal
+      # CRT fait partie de Windows 10 et 11.
+      - name: Programmes sans runtime Visual C++ à installer (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $dumpbin = & $vswhere -latest -products * -find 'VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe' |
+            Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin introuvable' }
+          foreach ($exe in 'target/release/tresse-desktop.exe', 'target/release/tresse-host.exe') {
+            $dll = & $dumpbin /nologo /dependents $exe | Select-String -Pattern '(?i)vcruntime|msvcp'
+            if ($dll) { throw "$exe dépend du runtime Visual C++ : $($dll -join ', ')" }
+            "$exe : aucun runtime Visual C++ à installer"
+          }
+      # Version de test : Tauri écrit "Version: X.Y.Z-beta.N" dans le .deb, que dpkg lit comme la
+      # révision "beta.N" de X.Y.Z, donc plus récente que la version stable X.Y.Z (apt refuserait
+      # ensuite de passer à la stable). Le tilde la classe avant ; le .rpm reçoit déjà X.Y.Z~beta.N
+      # de Tauri (constaté le 2026-12-15 sur une construction locale).
+      - name: Version de test dans le .deb (X.Y.Z~beta.N)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          version="$(jq -r .version apps/tresse-desktop/src-tauri/tauri.conf.json)"
+          case "$version" in *-*) ;; *) exit 0 ;; esac
+          version_deb="$(printf '%s' "$version" | sed 's/-/~/')"
+          dpkg --compare-versions "$version_deb" lt "${version%%-*}"
+          for deb in target/release/bundle/deb/*.deb; do
+            dossier="$(mktemp -d)"
+            dpkg-deb -R "$deb" "$dossier"
+            sed -i "s/^Version: .*/Version: $version_deb/" "$dossier/DEBIAN/control"
+            dpkg-deb --root-owner-group -b "$dossier" "$deb"
+            test "$(dpkg-deb -f "$deb" Version)" = "$version_deb"
+          done
       - name: Rassembler les paquets
         shell: bash
         run: |
@@ -88,6 +125,10 @@ jobs:
             \( -name '*.deb' -o -name '*.rpm' -o -name '*-setup.exe' \) -exec cp {} paquets/ \;
           ls -l paquets
           test -n "$(ls -A paquets)"
+      # Arch, Omarchy, openSUSE... : install.sh l'installe dans ~/.local quand ni apt ni dnf n'est là.
+      - name: Archive Linux générique
+        if: runner.os == 'Linux'
+        run: packaging/linux/archive.sh paquets
       - name: Archive portable (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -145,19 +186,51 @@ jobs:
           key: paquets-${{ github.run_id }}-${{ github.run_attempt }}-Windows
           enableCrossOsArchive: true
           fail-on-cache-miss: true
+      # GitHub renomme un fichier publié dont le nom a des caractères spéciaux (documentation des
+      # versions ; règle exacte non publiée) : tout caractère autre que lettre, chiffre, point, tiret
+      # et soulignement (ex. un "~" de version de test) est remplacé ici par un point avant les
+      # empreintes, pour que SHA256SUMS et install.sh désignent les noms réellement publiés.
+      - name: Noms publiables
+        working-directory: paquets
+        run: |
+          for fichier in *; do
+            nom="$(printf '%s' "$fichier" | tr -c 'A-Za-z0-9._-' '.')"
+            if [ "$nom" != "$fichier" ]; then mv -n -- "$fichier" "$nom"; fi
+          done
+          ls -l
       - name: Empreintes SHA-256
         working-directory: paquets
         run: sha256sum -- * > SHA256SUMS && cat SHA256SUMS
-      - name: Brouillon de version
+      - name: Publication (stable ou version de test)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cat > notes.md <<'EOF'
-          Version d'essai de Tresse : gestionnaire de téléchargements multi-connexions, vidéos
-          (yt-dlp), capture depuis le navigateur. Vous venez d'IDM-REA : vos téléchargements et
-          réglages sont repris au premier démarrage (docs/migration-idm-rea.md).
+          # Un tiret dans l'étiquette (vX.Y.Z-beta.N) : version de test, en pre-release ; sinon
+          # version stable, marquée "Latest" (celle que reçoit install.sh sans --test).
+          case "$GITHUB_REF_NAME" in
+            *-*) canal=(--prerelease); titre="Tresse $GITHUB_REF_NAME (version de test)"
+                 intro="Version de test de Tresse, pour essayer les nouveautés avant la version stable." ;;
+            *) canal=(--latest); titre="Tresse $GITHUB_REF_NAME"
+               intro="Tresse, gestionnaire de téléchargements." ;;
+          esac
+          printf '%s\n\n' "$intro" > notes.md
+          cat >> notes.md <<'EOF'
+          Gestionnaire de téléchargements multi-connexions, vidéos (yt-dlp), capture depuis le
+          navigateur. Vous venez d'IDM-REA : vos téléchargements et réglages sont repris au premier
+          démarrage (docs/migration-idm-rea.md).
 
-          Installation (détails : docs/installation.md) :
+          Installation ou mise à jour en une ligne (Linux, PC 64 bits ; .deb, .rpm ou ~/.local selon la
+          distribution, empreinte vérifiée) :
+
+              curl -fsSL https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.sh | sh
+
+          Version de test : `... | sh -s -- --test` ; retirer : `... | sh -s -- --desinstaller`.
+
+          Windows 10 ou 11, dans PowerShell (pour l'utilisateur courant, sans droits administrateur) :
+
+              irm https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.ps1 | iex
+
+          Fichiers (détails : docs/installation.md) :
           - Windows 10 ou 11 : `Tresse_*_x64-setup.exe`, installation pour l'utilisateur courant, sans
             droits administrateur. Non signé : SmartScreen peut avertir ("Informations complémentaires",
             puis "Exécuter quand même").
@@ -165,13 +238,16 @@ jobs:
             comprise) ; les données restent dans le dossier extrait.
           - Debian, Ubuntu, Linux Mint : `sudo apt install ./Tresse_*_amd64.deb`
           - Fedora : `sudo dnf install ./Tresse-*.x86_64.rpm`
-          - Arch, Omarchy, Manjaro : `packaging/arch/PKGBUILD` (`makepkg -si`) ; autres :
-            `./scripts/installer.sh` depuis les sources.
+          - Autres distributions (Arch, Omarchy, openSUSE...) : `Tresse-*-linux-x86_64.tar.gz`, installée
+            dans ~/.local par install.sh (WebKitGTK 4.1 et libayatana-appindicator requis) ; Arch :
+            aussi `packaging/arch/PKGBUILD` (`makepkg -si`).
 
           Extension du navigateur (Chrome, Edge, Brave, Firefox...) : livrée avec l'application,
-          Réglages > Navigateur > "Ajouter l'extension" (démonstration en vidéo dans le README).
+          Réglages > Navigateur > "Ajouter l'extension".
 
           Vérifier un fichier : `sha256sum -c SHA256SUMS --ignore-missing`
+
+          Nouveautés de cette version : CHANGELOG.md.
           EOF
           gh release create "$GITHUB_REF_NAME" paquets/* --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --prerelease --title "Tresse $GITHUB_REF_NAME" --notes-file notes.md
+            "${canal[@]}" --title "$titre" --notes-file notes.md

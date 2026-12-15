@@ -88,6 +88,15 @@ startWithSystem: boolean,
  */
 recordOriginUrl: boolean, 
 /**
+ * Cherche une nouvelle version une fois par jour au plus (NEW-29, ajout compatible du
+ * 2026-12-15) ; absent : oui.
+ */
+checkUpdates: boolean, 
+/**
+ * Propose aussi les versions de test (`vX.Y.Z-beta.N`) ; absent : non.
+ */
+testVersions: boolean, 
+/**
  * Thème de l'interface.
  */
 theme: ThemePreference, };

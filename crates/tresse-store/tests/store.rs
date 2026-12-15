@@ -49,6 +49,7 @@ mod store {
             ),
             plan: Some(plan),
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             ranges: RangeSupport::Supported,
             validators: Validators {
                 etag: Some("\"5f3a-abc\"".to_owned()),
@@ -80,6 +81,7 @@ mod store {
             failure: None,
             plan: None,
             downloaded_without_plan: ByteCount::new(4096),
+            announced_size: None,
             ranges: RangeSupport::Unsupported,
             validators: Validators::default(),
             attempts: 0,
@@ -166,6 +168,7 @@ mod store {
                 state: DownloadState::Downloading,
                 plan: Some(SegmentPlan::new(plan.total(), segments).unwrap()),
                 downloaded_without_plan: ByteCount::ZERO,
+                announced_size: None,
                 attempts: 0,
             });
         }
@@ -199,6 +202,7 @@ mod store {
             state: DownloadState::Downloading,
             plan: Some(SegmentPlan::new(plan.total(), segments).unwrap()),
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             attempts: 0,
         });
         handle.flush().await.unwrap();
@@ -208,6 +212,38 @@ mod store {
         let loaded = opened.downloads.downloads[0].plan.as_ref().unwrap();
         assert_eq!(loaded.total(), plan.total());
         assert_eq!(loaded.segments()[0].downloaded(), ByteCount::new(4096));
+        store.close().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_announced_size_survives_without_a_plan() {
+        // Serveur sans plages, ou capture coupée avant sa première progression : la taille
+        // annoncée revient après un redémarrage, sans plan et sans anomalie signalée.
+        let dir = tempfile::tempdir().unwrap();
+        let path = base(dir.path());
+        let (store, _) = Store::open(&path).unwrap();
+        let handle = store.handle();
+        let mut download = file_download(1);
+        download.plan = None;
+        download.announced_size = Some(ByteCount::new(754));
+        handle.save_download(download.clone()).await.unwrap();
+        handle.save_progress(Progress {
+            id: download.id,
+            state: DownloadState::Downloading,
+            plan: None,
+            downloaded_without_plan: ByteCount::new(100),
+            announced_size: download.announced_size,
+            attempts: 0,
+        });
+        handle.flush().await.unwrap();
+        store.close().await.unwrap();
+
+        let (store, opened) = Store::open(&path).unwrap();
+        let loaded = &opened.downloads.downloads[0];
+        assert_eq!(loaded.plan, None);
+        assert_eq!(loaded.announced_size, Some(ByteCount::new(754)));
+        assert_eq!(loaded.downloaded_without_plan, ByteCount::new(100));
+        assert_eq!(opened.downloads.repaired, []);
         store.close().await.unwrap();
     }
 
@@ -225,6 +261,7 @@ mod store {
             state: DownloadState::Downloading,
             plan: download.plan.clone(),
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             attempts: 0,
         });
         download.state = DownloadState::Completed;
@@ -257,6 +294,7 @@ mod store {
             state: DownloadState::Downloading,
             plan: None,
             downloaded_without_plan: ByteCount::ZERO,
+            announced_size: None,
             attempts: 0,
         });
         handle.flush().await.unwrap();

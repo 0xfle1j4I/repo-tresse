@@ -12,6 +12,7 @@
     "allow-get-settings",
     "allow-update-settings",
     "allow-open-window",
-    "allow-close-window"
+    "allow-close-window",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

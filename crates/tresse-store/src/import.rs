@@ -283,6 +283,11 @@ fn convert(record: Record, report: &mut ImportReport) -> Result<StoredDownload, 
         failure,
         plan,
         downloaded_without_plan,
+        announced_size: record
+            .total_size
+            .and_then(|total| u64::try_from(total).ok())
+            .filter(|&total| total > 0)
+            .map(ByteCount::new),
         ranges: if record.supports_ranges {
             RangeSupport::Supported
         } else {

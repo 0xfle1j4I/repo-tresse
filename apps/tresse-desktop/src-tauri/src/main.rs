@@ -40,42 +40,7 @@ fn main() {
     let built = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(windows::Payloads::default())
-        .setup(move |app| {
-            // Journaux d'abord : le démarrage du service y figure.
-            if let Some(guard) = start_logs(app) {
-                app.manage(Logs(Mutex::new(Some(guard))));
-            }
-            let downloads = app
-                .path()
-                .download_dir()
-                .unwrap_or_else(|_| std::env::temp_dir());
-            let service = match simulated {
-                Some(scenario) => {
-                    let (service, actor) = simulation::start(&simulation::Config {
-                        scenario,
-                        seed: 2026,
-                        download_root: downloads.join("Tresse"),
-                    });
-                    tauri::async_runtime::spawn(actor);
-                    service
-                }
-                None => start_real(app, downloads)?,
-            };
-            app.manage(service.clone());
-            app.manage(clipboard::start(&service));
-            // Lancé par la session (démarrage avec le système) : zone de notification seulement.
-            let at_login = std::env::args().any(|arg| arg == tresse_sys::autostart::ARGUMENT);
-            if let Some(window) = app.get_webview_window("main")
-                && !at_login
-            {
-                window.show()?;
-            }
-            windows::spawn_coordinator(app.handle().clone(), service);
-            tray::install(app)?;
-            #[cfg(unix)]
-            quit_on_sigterm(app.handle().clone());
-            Ok(())
-        })
+        .setup(move |app| setup(app, simulated))
         .invoke_handler(tauri::generate_handler![
             commands::get_info,
             commands::list_downloads,
@@ -90,6 +55,12 @@ fn main() {
             commands::pause_all,
             commands::remove_download,
             commands::list_missing_files,
+            commands::find_by_address,
+            commands::find_same_address,
+            commands::get_schedule,
+            commands::set_schedule,
+            commands::check_update,
+            commands::open_update_page,
             commands::confirm_download,
             commands::cancel_pending,
             commands::move_download,
@@ -131,6 +102,47 @@ fn main() {
             std::process::exit(1);
         }
     }
+}
+
+/// Journaux, service (réel ou simulé), fenêtre principale, zone de notification.
+fn setup(
+    app: &mut tauri::App,
+    simulated: Option<Scenario>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    // Journaux d'abord : le démarrage du service y figure.
+    if let Some(guard) = start_logs(app) {
+        app.manage(Logs(Mutex::new(Some(guard))));
+    }
+    let downloads = app
+        .path()
+        .download_dir()
+        .unwrap_or_else(|_| std::env::temp_dir());
+    let service = match simulated {
+        Some(scenario) => {
+            let (service, actor) = simulation::start(&simulation::Config {
+                scenario,
+                seed: 2026,
+                download_root: downloads.join("Tresse"),
+            });
+            tauri::async_runtime::spawn(actor);
+            service
+        }
+        None => start_real(app, downloads)?,
+    };
+    app.manage(service.clone());
+    app.manage(clipboard::start(&service));
+    // Lancé par la session (démarrage avec le système) : zone de notification seulement.
+    let at_login = std::env::args().any(|arg| arg == tresse_sys::autostart::ARGUMENT);
+    if let Some(window) = app.get_webview_window("main")
+        && !at_login
+    {
+        window.show()?;
+    }
+    windows::spawn_coordinator(app.handle().clone(), service);
+    tray::install(app)?;
+    #[cfg(unix)]
+    quit_on_sigterm(app.handle().clone());
+    Ok(())
 }
 
 /// SIGTERM (mise à jour par `scripts/installer.sh`, fin de session, arrêt du système) : même

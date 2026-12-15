@@ -86,11 +86,11 @@ Vérifications à faire par le propriétaire avant toute publication :
 
 | Fichier | Usage |
 |---|---|
-| `tresse-symbole-sombre.svg` | Symbole sur fond sombre (violet, jaune, clair) |
-| `tresse-symbole-clair.svg` | Symbole sur fond clair (violet, violet profond, encre) : le jaune et le clair n'atteignent pas 3:1 sur fond clair |
+| `tresse-symbole-sombre.svg` | Symbole sur fond sombre (or, neige, bleu acier ; palette A depuis la refonte du 2026-12-14) |
+| `tresse-symbole-clair.svg` | Symbole sur fond clair (graphite, bronze, ardoise) : l'or et la neige n'atteignent pas 3:1 sur fond clair |
 | `tresse-symbole-mono.svg` | Une seule couleur (`currentColor`) : icône de la zone de notification, impressions |
-| `tresse-icone-app.svg` | Icône d'application : tuile carrée encre #090040, angles nets, symbole réduit uniformément |
-| `tresse-horizontal-sombre.svg`, `tresse-horizontal-clair.svg` | Symbole + nom ; le texte est un `<text>` en Inter 800 à vectoriser (Inkscape : Chemin > Objet en chemin) une fois Inter installé |
+| `tresse-icone-app.svg` | Icône d'application : tuile graphite #222831 aux coins arrondis (rayon 52 sur 256), symbole réduit uniformément ; `scripts/icones.sh` en tire les PNG, l'ICO et les images de l'installateur Windows |
+| `tresse-horizontal-sombre.svg`, `tresse-horizontal-clair.svg` | Symbole + nom "tresse" ; le texte est un `<text>` en Bricolage Grotesque 800 à vectoriser (Inkscape : Chemin > Objet en chemin) une fois la police installée |
 | `figures/borromeens-sombre.svg`, `figures/borromeens-clair.svg` | Figure "À propos" et état vide (section 5) |
 | `generer_logos.py` | Générateur (Python standard, aucune dépendance) : toutes les coordonnées sont calculées |
 

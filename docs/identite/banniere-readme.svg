@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 520" role="img" aria-labelledby="t">
+<title id="t">Tresse : plusieurs connexions, un seul fichier.</title>
+<rect width="1600" height="520" fill="#222831"/>
+<g transform="translate(520 80) scale(0.8)">
+<polygon points="25.76,30.31 86.24,30.31 56,82.69" fill="#FFD369"/>
+<polygon points="97.76,30.31 158.24,30.31 128,82.69" fill="#FFD369"/>
+<polygon points="169.76,30.31 230.24,30.31 200,82.69" fill="#EEEEEE"/>
+<polygon points="61.76,92.67 122.24,92.67 92,145.04" fill="#8FA3B8"/>
+<polygon points="133.76,92.67 194.24,92.67 164,145.04" fill="#EEEEEE"/>
+<polygon points="97.76,155.02 158.24,155.02 128,207.4" fill="#8FA3B8"/>
+<text x="268" y="176" font-family="'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif" font-size="150" font-weight="800" letter-spacing="-4.5" fill="#EEEEEE">tresse</text>
+</g>
+<text x="800" y="352" text-anchor="middle" font-family="'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif" font-size="40" font-weight="500" fill="#C9CCD1">Plusieurs connexions, un seul fichier.</text>
+<rect x="420" y="412" width="760" height="16" rx="8" fill="#393E46"/>
+<rect x="420" y="412" width="220" height="16" rx="8" fill="#FFD369"/>
+<rect x="676" y="412" width="162" height="16" rx="8" fill="#EEEEEE"/>
+<rect x="874" y="412" width="216" height="16" rx="8" fill="#8FA3B8"/>
+</svg>

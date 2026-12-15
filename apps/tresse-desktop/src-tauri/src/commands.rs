@@ -15,10 +15,11 @@ use tauri_plugin_opener::OpenerExt;
 use tokio::sync::broadcast::error::RecvError;
 use tresse_api::{
     AddMediaRequest, AddRequest, Affected, AnalyzeRequest, ApiError, AppInfo, BackendEvent,
-    BackendMode, BrowserStatus, ClassifyRequest, ClassifyResult, ConfirmRequest, DownloadSnapshot,
-    ErrorCode, IdRequest, ListPage, ListRequest, MediaInfo, MissingFiles, MoveRequest,
-    OpenConfirmation, OpenFileRequest, OpenFolderRequest, OpenWindowRequest, RemoveRequest,
-    Settings, SimulateRequest, ToolsStatus, UpdateSettingsRequest, WindowKind, WindowPayload,
+    BackendMode, BrowserStatus, CheckUpdateRequest, ClassifyRequest, ClassifyResult,
+    ConfirmRequest, DownloadSnapshot, ErrorCode, FindByAddressRequest, FoundDownloads, IdRequest,
+    ListPage, ListRequest, MediaInfo, MissingFiles, MoveRequest, OpenConfirmation, OpenFileRequest,
+    OpenFolderRequest, OpenWindowRequest, RemoveRequest, Schedule, ScheduleRequest, Settings,
+    SimulateRequest, ToolsStatus, UpdateSettingsRequest, UpdateStatus, WindowKind, WindowPayload,
 };
 use tresse_service::ServiceHandle;
 
@@ -116,6 +117,65 @@ pub async fn remove_download(
 #[tauri::command]
 pub async fn list_missing_files(service: State<'_, ServiceHandle>) -> Answer<MissingFiles> {
     service.missing_files().await
+}
+
+#[tauri::command]
+pub async fn find_by_address(
+    service: State<'_, ServiceHandle>,
+    request: FindByAddressRequest,
+) -> Answer<FoundDownloads> {
+    service.find_by_address(request).await
+}
+
+#[tauri::command]
+pub async fn find_same_address(
+    service: State<'_, ServiceHandle>,
+    request: IdRequest,
+) -> Answer<FoundDownloads> {
+    service.find_same_address(request).await
+}
+
+#[tauri::command]
+pub async fn get_schedule(service: State<'_, ServiceHandle>) -> Answer<Schedule> {
+    service.schedule().await
+}
+
+#[tauri::command]
+pub async fn set_schedule(
+    service: State<'_, ServiceHandle>,
+    request: ScheduleRequest,
+) -> Answer<Schedule> {
+    service.set_schedule(request).await
+}
+
+/// `checkUpdate` (NEW-29)
+#[tauri::command]
+pub async fn check_update(
+    service: State<'_, ServiceHandle>,
+    request: CheckUpdateRequest,
+) -> Answer<UpdateStatus> {
+    service.check_update(request).await
+}
+
+/// `openUpdatePage` (NEW-29) : page de la version annoncée par le service, reconstruite depuis son
+/// numéro ; l'interface ne donne aucune adresse (pas d'ouverture de liens quelconques).
+#[tauri::command]
+pub async fn open_update_page(app: AppHandle, service: State<'_, ServiceHandle>) -> Answer<()> {
+    let status = service
+        .check_update(CheckUpdateRequest { now: false })
+        .await?;
+    let page = status
+        .available
+        .and_then(|update| tresse_service::queue::release_page(&update.version))
+        .ok_or_else(|| {
+            ApiError::new(
+                ErrorCode::NotFound,
+                "Aucune nouvelle version connue : Tresse est à jour.",
+            )
+        })?;
+    app.opener()
+        .open_url(page, None::<&str>)
+        .map_err(|_| opener_failed())
 }
 
 #[tauri::command]

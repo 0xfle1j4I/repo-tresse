@@ -1,7 +1,6 @@
 <script lang="ts">
-  // État d'un téléchargement : un carré de couleur ET un libellé (jamais la couleur seule).
-  import { formatCountdown } from '#lib/format.ts';
-  import { STATUS_LABELS, statusTone } from '#lib/labels.ts';
+  // État d'un téléchargement : un point de couleur ET un libellé (jamais la couleur seule).
+  import { statusText, statusTone } from '#lib/labels.ts';
   import type { DownloadSnapshot } from '#lib/types.ts';
 
   let {
@@ -12,13 +11,7 @@
 
   // Fichier terminé supprimé ou déplacé hors de Tresse (NEW-25).
   const tone = $derived(missing ? 'attente' : statusTone(download.status));
-  const text = $derived.by(() => {
-    if (missing) return 'Fichier absent';
-    if (download.status === 'retrying') return `${STATUS_LABELS.retrying} ${formatCountdown(download.retryAt, now)}`.trim();
-    if (download.status === 'failed' && download.failure) return `Échec : ${download.failure.message.split(':')[0]?.toLowerCase() ?? ''}`.trim();
-    if (download.status === 'downloading' && download.statusDetail) return download.statusDetail;
-    return STATUS_LABELS[download.status];
-  });
+  const text = $derived(statusText(download, now, missing));
 </script>
 
 <span class="etat {tone}" title={missing ? 'Fichier supprimé ou déplacé hors de Tresse' : (download.failure?.message ?? text)}><i></i><span class="texte">{text}</span></span>
@@ -29,6 +22,11 @@
     align-items: center;
     gap: 8px;
     min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 2px 10px;
+    border-radius: var(--rayon-pastille);
+    background: color-mix(in srgb, var(--texte) 9%, transparent);
     color: var(--texte-doux);
   }
   .texte {
@@ -40,14 +38,15 @@
     width: 8px;
     height: 8px;
     flex: none;
+    border-radius: 50%;
     background: var(--texte-discret);
   }
   .actif i {
     background: var(--brin-1);
   }
   .pause i {
-    background: var(--texte-discret);
-    outline: 1px solid var(--bordure-controle);
+    background: transparent;
+    box-shadow: inset 0 0 0 2px var(--texte-discret);
   }
   .ok i {
     background: var(--succes);

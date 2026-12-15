@@ -14,6 +14,8 @@ import type {
   ConfirmRequest,
   DownloadId,
   DownloadSnapshot,
+  FindByAddressRequest,
+  FoundDownloads,
   ListPage,
   ListRequest,
   MediaInfo,
@@ -23,9 +25,11 @@ import type {
   OpenFolderRequest,
   OpenWindowRequest,
   RemoveRequest,
+  Schedule,
   Settings,
   SimulatedRequest,
   ToolsStatus,
+  UpdateStatus,
   WindowPayload,
 } from '#lib/types.ts';
 import { isTauri, type Transport } from './transport';
@@ -79,6 +83,15 @@ export const api = {
   pauseAll: () => call<Affected>('pause_all'),
   remove: (request: RemoveRequest) => call<void>('remove_download', { request }),
   missingFiles: () => call<MissingFiles>('list_missing_files'),
+  findByAddress: (request: FindByAddressRequest) => call<FoundDownloads>('find_by_address', { request }),
+  findSameAddress: (id: DownloadId) => call<FoundDownloads>('find_same_address', { request: { id } }),
+  schedule: () => call<Schedule>('get_schedule'),
+  /** Programme le départ de la file (RFC 3339) ; sans heure, annule. */
+  setSchedule: (at?: string) => call<Schedule>('set_schedule', { request: at ? { at } : {} }),
+  /** Nouvelle version (NEW-29) : interroge maintenant (`now`), sinon le dernier résultat connu. */
+  checkUpdate: (now = false) => call<UpdateStatus>('check_update', { request: { now } }),
+  /** Ouvre dans le navigateur la page de la version annoncée par le service. */
+  openUpdatePage: () => call<void>('open_update_page'),
   confirm: (request: ConfirmRequest) => call<DownloadSnapshot>('confirm_download', { request }),
   cancelPending: (id: DownloadId) => call<void>('cancel_pending', { request: { id } }),
   move: (request: MoveRequest) => call<DownloadSnapshot>('move_download', { request }),

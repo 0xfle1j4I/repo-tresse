@@ -12,6 +12,8 @@
     "allow-analyze-media",
     "allow-add-media-download",
     "allow-open-window",
-    "allow-close-window"
+    "allow-close-window",
+    "allow-subscribe",
+    "core:webview:allow-set-webview-zoom"
   ]
 }

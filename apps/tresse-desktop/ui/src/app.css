@@ -1,16 +1,48 @@
-/* Tresse : jetons de docs/visual-style.md (contrastes mesurés), angles nets, polices embarquées. */
+/* Tresse : jetons de docs/visual-style.md (contrastes mesurés), coins arrondis, polices embarquées. */
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
-@import '@fontsource/jetbrains-mono/400.css';
-@import '@fontsource/jetbrains-mono/500.css';
-@import '@fontsource/monoton/400.css';
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';
+
+/* JetBrains Mono (OFL-1.1, paquet @fontsource/jetbrains-mono) : latin et latin étendu, woff2 seul
+   (WebKitGTK et WebView2 le lisent) ; les autres alphabets prennent la police mono du système
+   (tâche 23 : 316 -> 174 Kio de polices). */
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('@fontsource/jetbrains-mono/files/jetbrains-mono-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
 
 @theme inline {
-  --radius-*: initial;
-  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  /* Nom "Tresse" seulement : lettres en brins parallèles, illisible en petit (16 px au moins). */
-  --font-marque: 'Monoton', var(--font-sans);
+  /* Nom "tresse" : toujours Bricolage Grotesque, quelle que soit la police choisie. */
+  --font-marque: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --color-fond: var(--fond);
   --color-surface: var(--surface);
   --color-surface-haute: var(--surface-haute);
@@ -25,88 +57,106 @@
   --color-attention: var(--attention);
 }
 
-/* Thème clair (valeurs de base), puis sombre par le système ou par le réglage. */
+/* Thème clair (valeurs de base), puis sombre par le système ou par le réglage. Palette A "Graphite
+   et or" (Color Hunt 222831 393E46 FFD369 EEEEEE) ; contrastes mesurés le 2026-12-14
+   (docs/visual-style.md). */
 :root {
-  --fond: #f4f1ff;
+  --fond: #f4f4f5;
   --surface: #ffffff;
-  --surface-haute: #e9e4f7;
-  --separateur: #dcd5f0;
-  --bordure-controle: #8a80b8;
-  --texte: #090040;
-  --texte-doux: #352d6b;
-  --texte-discret: #5c5390;
-  --action: #471396;
-  --sur-action: #ffffff;
-  --action-2: #e9e4f7;
-  --sur-action-2: #090040;
-  --accent: #8a1fd6;
-  --focus: #8a1fd6;
-  --piste: #dcd5f0;
-  --brin-1: #b13bff;
-  --brin-2: #471396;
-  --brin-3: #090040;
+  --surface-haute: #e2e4e8;
+  --champ: #ffffff;
+  --separateur: #dadde1;
+  --bordure-controle: #80868f;
+  --texte: #222831;
+  --texte-doux: #393e46;
+  --texte-discret: #5d636c;
+  --action: #ffd369;
+  --sur-action: #222831;
+  --action-2: #e2e4e8;
+  --sur-action-2: #222831;
+  --accent: #7a5a00;
+  --sur-accent: #ffffff;
+  --focus: #7a5a00;
+  --piste: #dadde1;
+  --brin-1: #222831;
+  --brin-2: #8a6500;
+  --brin-3: #5b6e85;
   --succes: #1a7f4b;
   --erreur: #c2183f;
   --attention: #7a5c00;
-  --signal: #ffcc00;
+  --voile: rgb(34 40 49 / 0.45);
+  --rayon-case: 4px;
+  --rayon-champ: 8px;
+  --rayon-carte: 12px;
+  --rayon-panneau: 14px;
+  --rayon-pastille: 999px;
+  /* Densité (Réglages > Apparence) : hauteur des boutons et champs. */
+  --hauteur-controle: 36px;
   color-scheme: light;
+}
+
+:root[data-densite='compacte'] {
+  --hauteur-controle: 32px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --fond: #090040;
-    --surface: #14094f;
-    --surface-haute: #1e1260;
-    --separateur: #2a1c75;
-    --bordure-controle: #7a6fb5;
-    --texte: #f4f1ff;
-    --texte-doux: #c9c2e6;
-    --texte-discret: #9d93c7;
-    --action: #ffcc00;
-    --sur-action: #090040;
-    --action-2: #471396;
-    --sur-action-2: #f4f1ff;
-    --accent: #b13bff;
-    --focus: #ffcc00;
-    --piste: #2a1c75;
-    --brin-1: #b13bff;
-    --brin-2: #ffcc00;
-    --brin-3: #f4f1ff;
-    --succes: #2bd67b;
-    --erreur: #ff5c7a;
-    --attention: #ffcc00;
+    --fond: #1d2229;
+    --surface: #222831;
+    --surface-haute: #2a3039;
+    --champ: #1b2027;
+    --separateur: #393e46;
+    --bordure-controle: #737a84;
+    --texte: #eeeeee;
+    --texte-doux: #c3c8cf;
+    --texte-discret: #9ca2ab;
+    --action: #ffd369;
+    --sur-action: #222831;
+    --action-2: #2a3039;
+    --sur-action-2: #eeeeee;
+    --accent: #ffd369;
+    --sur-accent: #222831;
+    --focus: #ffd369;
+    --piste: #393e46;
+    --brin-1: #ffd369;
+    --brin-2: #eeeeee;
+    --brin-3: #8fa3b8;
+    --succes: #8bd49c;
+    --erreur: #ff8f8f;
+    --attention: #ffd369;
+    --voile: rgb(15 18 22 / 0.6);
     color-scheme: dark;
   }
 }
 
 :root[data-theme='dark'] {
-  --fond: #090040;
-  --surface: #14094f;
-  --surface-haute: #1e1260;
-  --separateur: #2a1c75;
-  --bordure-controle: #7a6fb5;
-  --texte: #f4f1ff;
-  --texte-doux: #c9c2e6;
-  --texte-discret: #9d93c7;
-  --action: #ffcc00;
-  --sur-action: #090040;
-  --action-2: #471396;
-  --sur-action-2: #f4f1ff;
-  --accent: #b13bff;
-  --focus: #ffcc00;
-  --piste: #2a1c75;
-  --brin-1: #b13bff;
-  --brin-2: #ffcc00;
-  --brin-3: #f4f1ff;
-  --succes: #2bd67b;
-  --erreur: #ff5c7a;
-  --attention: #ffcc00;
+  --fond: #1d2229;
+  --surface: #222831;
+  --surface-haute: #2a3039;
+  --champ: #1b2027;
+  --separateur: #393e46;
+  --bordure-controle: #737a84;
+  --texte: #eeeeee;
+  --texte-doux: #c3c8cf;
+  --texte-discret: #9ca2ab;
+  --action: #ffd369;
+  --sur-action: #222831;
+  --action-2: #2a3039;
+  --sur-action-2: #eeeeee;
+  --accent: #ffd369;
+  --sur-accent: #222831;
+  --focus: #ffd369;
+  --piste: #393e46;
+  --brin-1: #ffd369;
+  --brin-2: #eeeeee;
+  --brin-3: #8fa3b8;
+  --succes: #8bd49c;
+  --erreur: #ff8f8f;
+  --attention: #ffd369;
+  --voile: rgb(15 18 22 / 0.6);
   color-scheme: dark;
 }
 
-* {
-  border-radius: 0;
-}
 
 html,
 body {
@@ -119,9 +169,8 @@ body {
   margin: 0;
   font: 400 14px/20px var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
-  /* Sans alternatives contextuelles : Inter remplaçait le x de "640x360" par un signe de multiplication
-     dans les noms de fichiers (recette Windows 10, 0.1.0). */
+  /* Sans alternatives contextuelles : une police peut remplacer le x de "640x360" par un signe de
+     multiplication dans les noms de fichiers (Inter le faisait, recette Windows 10, 0.1.0). */
   font-feature-settings: 'calt' 0;
   overflow: hidden;
 }
@@ -147,20 +196,76 @@ input,
 select,
 textarea {
   font-size: max(14px, 1em);
-  background: var(--surface);
+  background: var(--champ);
   border: 1px solid var(--bordure-controle);
+  border-radius: var(--rayon-champ);
   padding: 6px 10px;
-  min-height: 32px;
+  min-height: var(--hauteur-controle);
 }
 
+/* Cases et boutons radio dessinés par Tresse : même forme sous WebKitGTK (Linux) et WebView2
+   (Windows), sans image (la CSP refuse data:). */
 input[type='checkbox'],
 input[type='radio'] {
-  accent-color: var(--accent);
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--bordure-controle);
+  border-radius: var(--rayon-case);
+  background: var(--champ);
+  cursor: pointer;
+}
+input[type='radio'] {
+  border-radius: 50%;
+}
+input[type='checkbox']:checked,
+input[type='checkbox']:indeterminate,
+input[type='radio']:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+input[type='checkbox']:checked::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--sur-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+input[type='checkbox']:indeterminate::after {
+  content: '';
+  position: absolute;
+  left: 2.5px;
+  top: 5.5px;
+  width: 8px;
+  height: 2px;
+  background: var(--sur-accent);
+}
+input[type='radio']:checked {
+  box-shadow: inset 0 0 0 3px var(--champ);
 }
 
 input:disabled,
 select:disabled {
   opacity: 0.55;
+}
+
+/* Chiffres de même largeur là où des nombres s'alignent ou changent en direct, jamais sur les noms de
+   fichiers (les chiffres larges y écartaient les tirets : "debian - 13"). */
+dd,
+.droite,
+.pourcent,
+.compte,
+.chiffres {
+  font-variant-numeric: tabular-nums;
 }
 
 .mono {
@@ -173,6 +278,7 @@ kbd {
   padding: 0 5px;
   border: 1px solid var(--bordure-controle);
   border-bottom-width: 2px;
+  border-radius: var(--rayon-case);
   background: var(--surface-haute);
   color: var(--texte);
   font: 500 12px/18px var(--font-mono);

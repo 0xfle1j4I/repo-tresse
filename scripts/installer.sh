@@ -69,7 +69,8 @@ COMMANDE=()
 commande_paquets() {
   case "$1" in
   arch) COMMANDE=(sudo pacman -S --needed base-devel webkit2gtk-4.1 libayatana-appindicator librsvg) ;;
-  debian) COMMANDE=(sudo apt-get install -y build-essential pkg-config libwebkit2gtk-4.1-dev
+  # Attend le verrou de dpkg (mises à jour automatiques juste après le démarrage) au lieu d'échouer.
+  debian) COMMANDE=(sudo apt-get -o DPkg::Lock::Timeout=600 install -y build-essential pkg-config libwebkit2gtk-4.1-dev
     libayatana-appindicator3-dev librsvg2-dev) ;;
   fedora) COMMANDE=(sudo dnf install -y gcc gcc-c++ make pkgconf-pkg-config webkit2gtk4.1-devel
     libappindicator-gtk3-devel librsvg2-devel) ;;

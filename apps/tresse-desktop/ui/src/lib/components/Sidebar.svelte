@@ -1,10 +1,12 @@
 <script lang="ts">
-  // Panneau latéral : filtres par état et par catégorie, avec compteurs (UI-05).
+  // Panneau latéral : filtres par état et par catégorie, avec compteurs (UI-05) ; en bas, `pied`
+  // (vitesse totale).
   import { CATEGORIES, CATEGORY_LABELS, STATUS_FILTER_LABELS, STATUS_FILTERS } from '#lib/labels.ts';
   import type { Counts, ListView } from '#lib/stores/downloads.svelte.ts';
+  import type { Snippet } from 'svelte';
   import Icon, { type IconName } from './Icon.svelte';
 
-  let { view = $bindable(), counts }: { view: ListView; counts: Counts } = $props();
+  let { view = $bindable(), counts, pied }: { view: ListView; counts: Counts; pied?: Snippet } = $props();
 
   const statusIcons: Record<string, IconName> = { all: 'tous', active: 'telecharger', completed: 'coche', unfinished: 'pause' };
 </script>
@@ -59,28 +61,43 @@
       <span class="compte">{counts.category[category]}</span>
     </button>
   {/each}
+  {#if pied}
+    <span class="espace"></span>
+    {@render pied()}
+  {/if}
 </nav>
 
 <style>
   .cote {
     display: flex;
     flex-direction: column;
-    padding: 8px 0;
-    background: var(--surface);
+    gap: 1px;
+    padding: 12px 0 0;
+    background: var(--fond);
     border-right: 1px solid var(--separateur);
     overflow-y: auto;
     min-width: 0;
   }
   .titre {
-    margin: 12px 16px 4px;
+    margin: 10px 22px 4px;
+  }
+  .titre:first-child {
+    margin-top: 0;
+  }
+  .espace {
+    flex: 1;
+    min-height: 12px;
   }
   .filtre {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 34px;
-    padding: 0 16px;
+    flex: none;
+    min-height: 30px;
+    margin: 0 12px;
+    padding: 0 10px;
     border: 0;
+    border-radius: var(--rayon-champ);
     background: transparent;
     color: var(--texte-doux);
     text-align: left;
@@ -93,10 +110,19 @@
     color: var(--texte-discret);
     font-size: 13px;
   }
+  :global([data-densite='compacte']) .filtre {
+    min-height: 26px;
+  }
+  .filtre :global(.icone) {
+    color: var(--texte-discret);
+  }
   .filtre[aria-pressed='true'] {
     background: var(--surface-haute);
     color: var(--texte);
-    box-shadow: inset 3px 0 0 var(--accent);
+    font-weight: 600;
+  }
+  .filtre[aria-pressed='true'] :global(.icone) {
+    color: var(--accent);
   }
   @media (hover: hover) and (pointer: fine) {
     .filtre:hover {

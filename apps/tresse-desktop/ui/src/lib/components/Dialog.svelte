@@ -24,18 +24,19 @@
     /* Centrée : la remise à zéro globale (* { margin: 0 }) annule le margin: auto du navigateur. */
     margin: auto;
     width: min(460px, calc(100vw - 32px));
-    padding: 20px;
-    border: 1px solid var(--bordure-controle);
+    padding: 24px;
+    border: 1px solid var(--separateur);
+    border-radius: var(--rayon-panneau);
     background: var(--surface);
     color: var(--texte);
   }
   dialog::backdrop {
-    background: rgb(9 0 64 / 0.55);
+    background: var(--voile);
   }
   h2 {
     margin: 0 0 12px;
-    font-size: 16px;
-    font-weight: 600;
+    font-size: 18px;
+    font-weight: 700;
   }
   .contenu {
     display: grid;

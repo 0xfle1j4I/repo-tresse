@@ -136,23 +136,24 @@
   }
 
   const STYLE = `
-    .bar { display: flex; box-shadow: 0 4px 14px rgba(9, 0, 64, .4); }
-    button { all: unset; cursor: pointer; color: #FFFFFF; background: #471396; padding: 7px 11px; white-space: nowrap; }
-    button:hover { background: #090040; }
-    button:focus-visible { outline: 2px solid #FFCC00; outline-offset: 1px; }
-    .more, .close { border-left: 1px solid rgba(255, 255, 255, .35); padding: 7px 9px; }
-    .menu { margin-top: 6px; min-width: 280px; max-width: 420px; background: #FFFFFF; color: #090040;
-            box-shadow: 0 8px 24px rgba(9, 0, 64, .35); padding: 6px; }
+    .bar { display: flex; border-radius: 999px; overflow: hidden; box-shadow: 0 4px 14px rgba(34, 40, 49, .4); }
+    button { all: unset; cursor: pointer; color: #EEEEEE; background: #222831; padding: 7px 12px; white-space: nowrap; }
+    button:hover { background: #393E46; }
+    button:focus-visible { outline: 2px solid #FFD369; outline-offset: -2px; }
+    .main { font-weight: 600; }
+    .more, .close { border-left: 1px solid rgba(238, 238, 238, .25); padding: 7px 10px; }
+    .menu { margin-top: 6px; min-width: 280px; max-width: 420px; background: #FFFFFF; color: #222831;
+            border-radius: 12px; box-shadow: 0 8px 24px rgba(34, 40, 49, .35); padding: 6px; }
     .menu[hidden] { display: none; }
-    .item { display: block; width: 100%; box-sizing: border-box; color: #090040; background: transparent;
-            padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; }
-    .item:hover { background: #E9E4F7; }
-    .hint { padding: 8px 10px; color: #5C5390; }
-    .name { padding: 6px 10px 8px; font-weight: 600; border-bottom: 1px solid #DCD5F0; margin-bottom: 4px;
+    .item { display: block; width: 100%; box-sizing: border-box; color: #222831; background: transparent;
+            border-radius: 8px; padding: 8px 10px; overflow: hidden; text-overflow: ellipsis; }
+    .item:hover { background: #E2E4E8; }
+    .hint { padding: 8px 10px; color: #5D636C; }
+    .name { padding: 6px 10px 8px; font-weight: 600; border-bottom: 1px solid #DADDE1; margin-bottom: 4px;
             overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .separator { border-top: 1px solid #DCD5F0; margin: 4px 0; }
-    .quiet { color: #5C5390; }
-    .tag { display: inline-block; min-width: 42px; font-weight: 600; color: #471396; }
+    .separator { border-top: 1px solid #DADDE1; margin: 4px 0; }
+    .quiet { color: #5D636C; }
+    .tag { display: inline-block; min-width: 42px; font-weight: 600; color: #7A5A00; }
     .done { background: #1A7F4B; }
     .failed { background: #C2183F; }`;
 
@@ -180,7 +181,7 @@
     // Police fixée ici : "all: initial" remettrait sinon celle par défaut (à empattements).
     element.style.cssText =
       "all: initial; position: fixed; z-index: 2147483647; top: 0; left: 0; display: none; " +
-      'font: 13px/1.2 "Inter", "Segoe UI", system-ui, sans-serif;';
+      'font: 13px/1.2 "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;';
     // Shadow DOM fermé : les styles du site ne peuvent ni casser le bouton ni le lire.
     const shadow = element.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
@@ -216,6 +217,7 @@
         {
           type: "video",
           pageUrl: location.href,
+          playerId: playerIdOf(video),
           referrer: document.referrer,
           pageTitle: document.title,
           sourceUrl: source.startsWith("blob:") ? null : source,
@@ -310,6 +312,7 @@
       .sendMessage({
         type: "prepare-video",
         pageUrl: location.href,
+        playerId: playerIdOf(video),
         referrer: document.referrer,
         pageTitle: document.title,
         sourceUrl: source.startsWith("blob:") ? null : source,
@@ -318,6 +321,11 @@
     if (!reply?.name) return;
     names.set(video, reply.name);
     if (currentVideo === video) showName(reply.name);
+  }
+
+  /** Identifiant du lecteur qui contient la vidéo (TikTok : `xgwrapper-<rang>-<numéro>`, EXT-26). */
+  function playerIdOf(video: HTMLVideoElement | null): string | null {
+    return video?.closest("[id^='xgwrapper-']")?.id.slice(0, 64) ?? null;
   }
 
   function showName(name: string | undefined): void {

@@ -7,7 +7,7 @@
   import MediaChooser from '#lib/components/MediaChooser.svelte';
   import Window from '#lib/components/Window.svelte';
   import { app, loadBasics } from '#lib/stores/app.svelte.ts';
-  import type { DownloadSnapshot, WindowPayload } from '#lib/types.ts';
+  import type { DownloadSnapshot, StartMode, WindowPayload } from '#lib/types.ts';
   import { closeWindow, trackAlone } from '#lib/windows.ts';
 
   type MediaPayload = Extract<WindowPayload, { type: 'media' }>;
@@ -32,8 +32,8 @@
     }
   }
 
-  async function finish(added: DownloadSnapshot[]): Promise<void> {
-    await trackAlone(added, 'now');
+  async function finish(added: DownloadSnapshot[], mode: StartMode): Promise<void> {
+    await trackAlone(added, mode);
     await closeWindow();
   }
 </script>

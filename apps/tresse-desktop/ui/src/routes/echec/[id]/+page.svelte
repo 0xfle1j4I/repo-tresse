@@ -122,6 +122,7 @@
     gap: 14px;
     padding: 14px;
     border: 1px solid var(--erreur);
+    border-radius: var(--rayon-carte);
     background: var(--surface);
   }
   .marque {
@@ -130,6 +131,7 @@
     width: 40px;
     height: 40px;
     flex: none;
+    border-radius: 50%;
     background: var(--erreur);
     color: var(--fond);
   }
@@ -155,6 +157,7 @@
     padding: 8px 10px;
     font-size: 12px;
     border: 1px solid var(--separateur);
+    border-radius: var(--rayon-champ);
     background: var(--surface);
     color: var(--texte-doux);
     overflow-wrap: anywhere;

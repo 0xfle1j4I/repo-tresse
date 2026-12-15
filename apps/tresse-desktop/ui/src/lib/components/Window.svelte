@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Cadre des fenêtres secondaires : titre, problème global, contenu défilant, boutons en bas.
+  // Cadre des fenêtres secondaires : titre, problème global, contenu défilant, boutons en bas
+  // (`note` : une précision à gauche des boutons, par exemple la taille estimée).
   // Échap déclenche `onescape` (en général : Annuler ou Fermer).
   import type { Snippet } from 'svelte';
   import { app } from '#lib/stores/app.svelte.ts';
@@ -11,12 +12,14 @@
     onescape,
     children,
     actions,
+    note,
   }: {
     title: string;
     subtitle?: string | undefined;
     onescape?: (() => void) | undefined;
     children: Snippet;
     actions?: Snippet | undefined;
+    note?: Snippet | undefined;
   } = $props();
 
   function onkeydown(event: KeyboardEvent): void {
@@ -66,7 +69,12 @@
   >
     {@render children()}
   </main>
-  {#if actions}<footer class="actions">{@render actions()}</footer>{/if}
+  {#if actions}
+    <footer class="actions">
+      {#if note}<p class="note">{@render note()}</p>{/if}
+      {@render actions()}
+    </footer>
+  {/if}
 </div>
 
 <style>
@@ -78,13 +86,14 @@
     background: var(--fond);
   }
   header {
-    padding: 16px 20px 0;
+    padding: 22px 24px 0;
   }
   h1 {
     margin: 0;
-    font-size: 20px;
+    font-size: 21px;
     line-height: 26px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
   .sous-titre {
@@ -96,9 +105,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    margin: 12px 20px 0;
-    padding: 8px 12px;
+    margin: 12px 24px 0;
+    padding: 10px 14px;
     border: 1px solid var(--erreur);
+    border-radius: var(--rayon-carte);
     color: var(--erreur);
     background: var(--surface);
   }
@@ -106,7 +116,7 @@
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 16px 20px;
+    padding: 16px 24px;
     display: grid;
     align-content: start;
     gap: 14px;
@@ -116,9 +126,19 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 8px;
-    padding: 12px 20px;
+    gap: 10px;
+    min-height: 68px;
+    box-sizing: border-box;
+    padding: 12px 24px;
     border-top: 1px solid var(--separateur);
     background: var(--surface);
+  }
+  .note {
+    margin: 0 auto 0 0;
+    color: var(--texte-discret);
+    font-size: 13px;
+  }
+  .note :global(strong) {
+    color: var(--texte);
   }
 </style>

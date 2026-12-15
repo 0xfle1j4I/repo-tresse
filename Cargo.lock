@@ -778,7 +778,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
 dependencies = [
  "quote",
- "syn 3.0.10",
+ "syn 2.0.119",
 ]
 
 [[package]]
@@ -3806,9 +3806,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -4959,7 +4959,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-api"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -4968,7 +4968,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-cli"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "serde_json",
@@ -4982,7 +4982,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "thiserror 2.0.21",
@@ -4993,7 +4993,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-desktop"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde",
  "tauri",
@@ -5011,7 +5011,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-engine"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "fs4",
@@ -5028,7 +5028,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-host"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "serde_json",
  "tempfile",
@@ -5037,7 +5037,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-ipc"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "getrandom 0.4.3",
  "hmac",
@@ -5051,7 +5051,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-media"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "process-wrap",
  "serde",
@@ -5072,7 +5072,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-service"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "jiff 1.0.3",
@@ -5095,7 +5095,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-store"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "jiff 1.0.3",
  "rusqlite",
@@ -5110,7 +5110,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-sys"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "clipboard-win",
  "serde_json",
@@ -5121,7 +5121,7 @@ dependencies = [
 
 [[package]]
 name = "tresse-testkit"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "bytes",
  "http-body-util",
@@ -6045,7 +6045,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "jiff 1.0.3",

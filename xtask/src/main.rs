@@ -5,11 +5,13 @@
 //! - `types` : écrit les types TypeScript du contrat ; `types --check` vérifie qu'ils sont à jour.
 //! - `ci` : lance localement les mêmes contrôles que la CI.
 //! - `update-tools` : met à jour le manifeste des outils vidéo épinglés (ADR-0007).
+//! - `version [X.Y.Z | X.Y.Z-beta.N | --check]` : version unique, recopiée depuis `Cargo.toml`.
 
 mod behaviors;
 mod layers;
 mod types;
 mod update_tools;
+mod version;
 
 use std::ffi::OsString;
 use std::io::Write;
@@ -50,9 +52,17 @@ fn run() -> Result<()> {
             let args: Vec<String> = std::env::args().skip(2).collect();
             update_tools::run(&root, &args)
         }
+        "version" => {
+            let mode = match std::env::args().nth(2).as_deref() {
+                None => version::Mode::Show,
+                Some("--check") => version::Mode::Check,
+                Some(text) => version::Mode::Set(version::Version::parse(text)?),
+            };
+            version::run(&root, mode)
+        }
         _ => bail!(
             "commande inconnue {command:?} ; disponibles : check-layers, behaviors, types, ci, \
-             update-tools"
+             update-tools, version"
         ),
     }
 }
@@ -114,6 +124,8 @@ fn ci(root: &Path) -> Result<()> {
     behaviors::run(root)?;
     say("[*] types TypeScript du contrat et du protocole");
     types::run(root, types::Mode::Check)?;
+    say("[*] version unique");
+    version::run(root, version::Mode::Check)?;
     say("[*] extension");
     extension(root)
 }

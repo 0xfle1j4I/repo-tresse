@@ -2,15 +2,18 @@
 #
 # Pas encore publié sur l'AUR : pas de licence de réutilisation (ADR-0011). En attendant :
 #   cd packaging/arch && makepkg -si
-# construit l'étiquette v$pkgver du dépôt GitHub. Pour construire la copie locale (branche courante) :
+# construit l'étiquette $_tag du dépôt GitHub. Pour construire la copie locale (branche courante) :
 #   TRESSE_SOURCE="git+file://$(git rev-parse --show-toplevel)#branch=main" makepkg -si
 #
 # Réseau pendant prepare() seulement (crates de Cargo.lock, paquets de package-lock.json) ; build()
 # travaille hors ligne (CARGO_NET_OFFLINE).
 
 pkgname=tresse
-pkgver=0.1.1
-pkgrel=3
+pkgver=0.2.0
+pkgrel=1
+# Étiquette Git de la version (`cargo xtask version` l'écrit avec pkgver ; une version de test
+# vX.Y.Z-beta.N donne pkgver=X.Y.Zbeta.N, le tiret étant interdit).
+_tag=v0.2.0
 pkgdesc="Gestionnaire de téléchargements multi-connexions avec capture depuis le navigateur"
 arch=('x86_64')
 url="https://github.com/0xfle1j4I/repo-tresse"
@@ -21,7 +24,7 @@ optdepends=('ffmpeg: fusion et conversion des vidéos téléchargées')
 options=('!lto' '!debug')
 # Mise à jour : conseils affichés par pacman (Tresse ouvert, autre installation dans ~/.local).
 install=tresse.install
-source=("tresse::${TRESSE_SOURCE:-git+https://github.com/0xfle1j4I/repo-tresse.git#tag=v$pkgver}")
+source=("tresse::${TRESSE_SOURCE:-git+https://github.com/0xfle1j4I/repo-tresse.git#tag=$_tag}")
 sha256sums=('SKIP')
 
 prepare() {

@@ -26,7 +26,7 @@ exécutable ; elle est rappelée ici par transparence.
 
 ## Polices
 
-Inter, JetBrains Mono et Monoton sont distribuées sous la SIL Open Font License 1.1
+Bricolage Grotesque et JetBrains Mono sont distribuées sous la SIL Open Font License 1.1
 (https://openfontlicense.org) ; voir `docs/credits.md`.
 
 ## Autres composants

@@ -163,6 +163,38 @@ mod download {
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn new_29_a_small_document_is_read_whole_and_bounded() {
+        let server = FakeServer::start().await.unwrap();
+        server.serve("/versions.json", FileSpec::new(content(3000)));
+        let engine = engine();
+        let at = |path: &str| RequestContext::new(HttpUrl::parse(&server.url(path)).unwrap());
+        let body = engine
+            .fetch_document(&at("/versions.json"), 4096)
+            .await
+            .unwrap();
+        assert_eq!(body, content(3000));
+        assert!(matches!(
+            engine.fetch_document(&at("/versions.json"), 2999).await,
+            Err(EngineError::TooLarge)
+        ));
+        assert!(matches!(
+            engine.fetch_document(&at("/absent.json"), 4096).await,
+            Err(EngineError::Http { status: 404 })
+        ));
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn the_probe_connection_is_reused_by_the_transfer() {
+        // B-05 : le corps d'un octet de la sonde est lu, la connexion retourne au pool.
+        let server = FakeServer::start().await.unwrap();
+        server.serve("/petit.bin", FileSpec::new(content(100 * 1024)));
+        let dir = tempfile::tempdir().unwrap();
+        let (result, _) = run(&engine(), job(&server.url("/petit.bin"), dir.path(), 1)).await;
+        result.unwrap();
+        assert_eq!(server.connections(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn eng_02_falls_back_to_a_single_connection_without_range_support() {
         let server = FakeServer::start().await.unwrap();
         let data = content(3 * MIB);
