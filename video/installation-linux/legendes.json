@@ -1,0 +1,20 @@
+[
+  { "nom": "debut", "type": "carte", "titre": "Installer Tresse sur Linux", "sous_titre": "Une ligne dans le terminal, puis l'extension de Firefox", "note": "Linux Mint 22.3, Firefox, Tresse 0.2.0" },
+  { "nom": "affiche", "type": "carte", "titre": "Installer Tresse sur Linux", "sous_titre": "Une ligne dans le terminal, puis l'extension de Firefox", "note": "Vidéo de DUREE, sans son : Linux Mint 22.3, Firefox, Tresse 0.2.0", "lecture": true },
+  { "nom": "fin", "type": "carte", "titre": "Tresse 0.2.0", "sous_titre": "Plusieurs connexions, un seul fichier.", "note": "Vidéo d'exemple : Big Buck Bunny (c) Blender Foundation, licence CC BY 3.0" },
+  { "nom": "l1", "type": "legende", "numero": 1, "titre": "Copier la ligne du README", "detail": "Section Installer, Linux : bouton Copier" },
+  { "nom": "l2", "type": "legende", "numero": 2, "titre": "Ouvrir un terminal, coller la ligne, Entrée", "detail": "`Ctrl+Alt+T`, puis `Ctrl+Maj+V`" },
+  { "nom": "l2a", "type": "legende", "numero": 2, "titre": "sudo demande votre mot de passe", "detail": "Paquet `.deb` vérifié (SHA-256), installé par apt avec ce dont Tresse a besoin" },
+  { "nom": "l2b", "type": "legende", "numero": 2, "titre": "Installation (accéléré xVITESSE)", "detail": "Paquet `.deb` vérifié (SHA-256), installé par apt avec ce dont Tresse a besoin" },
+  { "nom": "l2c", "type": "legende", "titre": "Tresse 0.2.0 est installé", "detail": "Menu des applications, rubrique Internet" },
+  { "nom": "l3", "type": "legende", "numero": 3, "titre": "Ouvrir Tresse", "detail": "Menu des applications, `tresse`, Entrée" },
+  { "nom": "l4", "type": "legende", "numero": 4, "titre": "Ajouter l'extension à Firefox", "detail": "Réglages > Navigateur > Ajouter l'extension, en face de Firefox" },
+  { "nom": "l5", "type": "legende", "numero": 5, "titre": "\"Charger un module complémentaire temporaire...\"", "detail": "Tresse a ouvert `about:debugging` et copié le chemin du module" },
+  { "nom": "l5a", "type": "legende", "numero": 5, "titre": "Coller le chemin copié par Tresse", "detail": "`Ctrl+L`, `Ctrl+V`, Entrée" },
+  { "nom": "l6", "type": "legende", "numero": 6, "titre": "L'extension est reliée à Tresse", "detail": "Menu Extensions, Tresse. À refaire après un redémarrage de Firefox (module temporaire)" },
+  { "nom": "l7", "type": "legende", "numero": 7, "titre": "Ouvrir une vidéo", "detail": "Big Buck Bunny (c) Blender Foundation, licence CC BY 3.0" },
+  { "nom": "l8", "type": "legende", "numero": 8, "titre": "Sur la vidéo : \"Télécharger cette vidéo\"", "detail": "Au premier usage, Tresse installe d'abord yt-dlp et ffmpeg" },
+  { "nom": "l9", "type": "legende", "numero": 9, "titre": "Choisir la qualité, puis Télécharger", "detail": "HD (720p), MP4 : lisible partout" },
+  { "nom": "l10", "type": "legende", "titre": "Téléchargement (accéléré xVITESSE)", "detail": "Suivi : vitesse, temps restant, reprise après une coupure" },
+  { "nom": "l11", "type": "legende", "titre": "Terminé", "detail": "Rangé dans le dossier des téléchargements, sous `Tresse/Vidéos`" }
+]

@@ -5,6 +5,13 @@ l'utilisateur ou pour le contrat backend / frontend.
 
 ## Non publié
 
+### Modifié
+- Vidéo d'installation sous Windows refaite pour la 0.2.0 et ajoutée au README : la ligne à coller
+  dans PowerShell (sans droits administrateur), l'extension dans Edge, une première vidéo.
+- Vidéo d'installation sous Linux refaite pour la 0.2.0 et ajoutée au README : la ligne à coller
+  dans le terminal (paquet `.deb` vérifié, mot de passe de sudo), l'extension dans Firefox, une
+  première vidéo.
+
 ## 0.2.0 - 2026-12-15
 
 ### Corrigé

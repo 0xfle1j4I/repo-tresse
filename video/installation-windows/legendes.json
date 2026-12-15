@@ -1,0 +1,22 @@
+[
+  { "nom": "debut", "type": "carte", "titre": "Installer Tresse sur Windows", "sous_titre": "Une ligne dans PowerShell, sans droits administrateur", "note": "Windows 11, Microsoft Edge, Tresse 0.2.0" },
+  { "nom": "affiche", "type": "carte", "titre": "Installer Tresse sur Windows", "sous_titre": "Une ligne dans PowerShell, puis l'extension d'Edge", "note": "Vidéo de 2 min 20, sans son : Windows 11, Microsoft Edge, Tresse 0.2.0", "lecture": true },
+  { "nom": "fin", "type": "carte", "titre": "Tresse 0.2.0", "sous_titre": "Plusieurs connexions, un seul fichier.", "note": "Vidéo d'exemple : Big Buck Bunny (c) Blender Foundation, licence CC BY 3.0" },
+  { "nom": "l1", "type": "legende", "numero": 1, "titre": "Copier la ligne du README", "detail": "Section Installer, Windows 10 et 11 : bouton Copier" },
+  { "nom": "l2", "type": "legende", "numero": 2, "titre": "Ouvrir PowerShell", "detail": "Menu Démarrer, `powershell`, Entrée : une fenêtre ordinaire, sans administrateur" },
+  { "nom": "l3", "type": "legende", "numero": 3, "titre": "Coller la ligne, puis Entrée", "detail": "`Ctrl+V` : le script télécharge Tresse et vérifie son empreinte SHA-256" },
+  { "nom": "l3a", "type": "legende", "numero": 3, "titre": "Coller la ligne, puis Entrée (accéléré x4)", "detail": "`Ctrl+V` : le script télécharge Tresse et vérifie son empreinte SHA-256" },
+  { "nom": "l3b", "type": "legende", "titre": "Installé pour votre compte, sans droits administrateur", "detail": "Dans `%LOCALAPPDATA%\\Tresse` ; aucun réglage de Windows n'est modifié" },
+  { "nom": "l4", "type": "legende", "numero": 4, "titre": "Ouvrir Tresse", "detail": "Menu Démarrer, `tresse`, Entrée" },
+  { "nom": "l5", "type": "legende", "numero": 5, "titre": "Ajouter l'extension à Edge", "detail": "Réglages > Navigateur > Ajouter l'extension, en face de Microsoft Edge" },
+  { "nom": "l6", "type": "legende", "position": "bas-droite", "numero": 6, "titre": "Coller la page copiée par Tresse", "detail": "Barre d'adresse : `Ctrl+V` (`edge://extensions`), Entrée" },
+  { "nom": "l7", "type": "legende", "position": "bas-droite", "numero": 7, "titre": "Mode développeur, puis \"Charger l'extension décompressée\"", "detail": "Le sélecteur de dossier s'ouvre" },
+  { "nom": "l8", "type": "legende", "numero": 8, "titre": "Copier le chemin donné par Tresse", "detail": "Barre des tâches : Tresse, Réglages, \"Copier le chemin\"" },
+  { "nom": "l9", "type": "legende", "numero": 9, "titre": "Le coller dans le sélecteur", "detail": "`Ctrl+L`, `Ctrl+V`, Entrée, puis \"Sélectionner un dossier\"" },
+  { "nom": "l10", "type": "legende", "numero": 10, "titre": "L'extension est reliée à Tresse", "detail": "Menu Extensions : épingler Tresse, puis l'ouvrir" },
+  { "nom": "l11", "type": "legende", "numero": 11, "titre": "Ouvrir une vidéo", "detail": "Big Buck Bunny (c) Blender Foundation, licence CC BY 3.0" },
+  { "nom": "l12", "type": "legende", "numero": 12, "titre": "Sur la vidéo : \"Télécharger cette vidéo\"", "detail": "Au premier usage, Tresse installe d'abord yt-dlp et ffmpeg (1 à 3 minutes)" },
+  { "nom": "l13", "type": "legende", "numero": 13, "titre": "Choisir la qualité, puis Télécharger", "detail": "HD (720p), MP4 : lisible partout" },
+  { "nom": "l14", "type": "legende", "titre": "Téléchargement (accéléré x5)", "detail": "Suivi : vitesse, temps restant, reprise après une coupure" },
+  { "nom": "l15", "type": "legende", "titre": "Terminé", "detail": "Rangé dans `Téléchargements\\Tresse\\Vidéos`" }
+]

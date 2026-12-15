@@ -1,41 +1,54 @@
 # Vidéo : installer Tresse sur Windows (README)
 
-Public : lecteurs du README. Message : "un installateur, une extension, et la vidéo est chez vous".
-Format : 16:9, 1920x1080, sans voix (lecture muette dans GitHub), légendes à l'écran. Durée visée :
-80 à 100 s. Tournée dans une VM Windows 10 (libvirt, écran 1920x1080), Chrome à jour avec un profil
-neuf, installateur `Tresse_0.1.0_x64-setup.exe` (construction de `main` après la recette Windows).
+Public : lecteurs du README. Message : "une ligne dans PowerShell, sans droits administrateur, et la
+vidéo est chez vous". Format : 16:9, 1920x1080, sans voix (lecture souvent muette), légendes à
+l'écran. Durée visée : 70 à 90 s. Tournée dans une VM Windows 11 (libvirt, écran 1920x1080,
+Microsoft Defender actif), Microsoft Edge (présent sur tout Windows 10 et 11 : rien d'autre à
+installer), version publiée 0.2.0.
 
 | Plan | Contenu | Légende |
 |---|---|---|
-| 0 | Carte de titre | "Installer Tresse sur Windows" |
-| 1 | Téléchargements, double-clic sur l'installateur | 1. Lancer l'installateur |
-| 2 | SmartScreen : Informations complémentaires > Exécuter quand même | Version d'essai non signée |
-| 3 | Assistant en français, sans droits administrateur, "Lancer Tresse" | Installation pour cet utilisateur |
-| 4 | Tresse s'ouvre : "Navigateur : extension en attente" | 2. Tresse s'ouvre |
-| 5 | Réglages > Navigateur > Google Chrome > Ajouter l'extension | 3. Ajouter l'extension à Chrome |
-| 6 | chrome://extensions, Mode développeur, Charger l'extension non empaquetée | Dossier montré par Tresse |
-| 7 | Icône de Tresse : "Relié à Tresse" | L'extension est reliée |
-| 8 | YouTube, bouton "Télécharger cette vidéo" | 4. Sur la vidéo : Télécharger cette vidéo |
-| 9 | Analyse (accélérée), choix 720p, Télécharger | 5. Choisir la qualité |
-| 10 | Suivi du téléchargement (accéléré), Terminé, Ouvrir le dossier | Terminé : Téléchargements\Tresse\Vidéos |
-| 11 | Carte de fin | Tresse 0.1.0 ; crédit Big Buck Bunny |
+| 0 | Carte de titre | "Installer Tresse sur Windows" - "Une ligne, sans droits administrateur" |
+| 1 | README sur GitHub, section Windows, bouton "Copier" du bloc de code | 1. Copier la ligne du README |
+| 2 | Menu Démarrer, "powershell", Entrée (fenêtre ordinaire) | 2. Ouvrir PowerShell, sans administrateur |
+| 3 | Clic droit pour coller, Entrée ; le script télécharge, vérifie l'empreinte, installe | 3. Coller, Entrée : téléchargement, empreinte vérifiée, installation |
+| 4 | Menu Démarrer > Tresse : la fenêtre s'ouvre, "Navigateur : extension en attente" | Tresse est installé |
+| 5 | Réglages > Navigateur > Microsoft Edge > Ajouter l'extension | 4. Ajouter l'extension à Edge |
+| 6 | edge://extensions collé, Mode développeur, Charger l'extension décompressée, Ctrl+L, Ctrl+V, Entrée | Le dossier est copié par Tresse |
+| 7 | Icône de Tresse épinglée : "Relié à Tresse" | L'extension est reliée |
+| 8 | YouTube, bouton "Télécharger cette vidéo" | 5. Sur la vidéo : Télécharger cette vidéo |
+| 9 | Premier usage : installation des outils vidéo puis analyse (accéléré), qualité, Télécharger | Choisir la qualité |
+| 10 | Suivi (accéléré), Terminé, Ouvrir le dossier | Terminé : Téléchargements\Tresse\Vidéos |
+| 11 | Carte de fin | Tresse 0.2.0 ; crédit Big Buck Bunny |
 
-SmartScreen est montré tel qu'un utilisateur le verra (installateur non signé, ADR-0012) : la
-marche à suivre est celle de `docs/installation.md`. Au montage, flous : la météo de la barre des
-tâches et les suggestions de YouTube (vignettes d'autres chaînes).
+Aucun avertissement SmartScreen à montrer : la commande télécharge l'installateur sans marque
+"provenant d'Internet" (Mark-of-the-Web), et l'installateur est vérifié par son empreinte SHA-256.
+Au montage, flous : la météo de la barre des tâches, les suggestions de la barre d'adresse et de
+YouTube (vignettes d'autres chaînes), l'avatar du profil Edge.
 
 Vidéo de démonstration : "Big Buck Bunny" (c) Blender Foundation, licence CC BY 3.0
 (https://peach.blender.org), chaîne officielle Blender sur YouTube.
 
-Rejouer (VM dédiée, jamais sur un poste de travail : la préparation efface les données de Tresse
-et remplace le profil Chrome) :
-1. une fois : `C:\tresse-tournage\chrome-modele` = profil Chrome neuf, écrans d'accueil passés
-   ("Rester déconnecté", moteur de recherche, "Non, merci"), bandeau de restauration fermé ;
-   `C:\tresse-tournage\ffmpeg` = ffmpeg pour Windows (gdigrab) ; installateur dans
-   `C:\tresse-tournage\Tresse_0.1.0_x64-setup.exe` ;
-2. `preparation.ps1` puis `tournage.ps1`, tous deux dans la session de l'utilisateur (bureau
-   visible, par exemple tâche planifiée "Interactive") ; sorties dans `C:\tresse-tournage\prise\` ;
-3. `montage.sh <tournage.mkv> <marques.txt> <dossier de sortie>` sur l'hôte.
+Rejouer (VM dédiée, jamais sur un poste de travail : la préparation efface les données de Tresse) :
+1. une fois : Edge ouvert une première fois (écrans d'accueil passés), zoom 125 % sur github.com ;
+   `C:\tresse-tournage\ffmpeg` = ffmpeg pour Windows avec gdigrab (celui des outils de Tresse
+   convient) ;
+2. `preparation.cmd` dans la session de l'utilisateur (`vm.session`) : désinstalle Tresse, efface ses
+   données et ses téléchargements ; retirer l'extension à la main dans `edge://extensions`
+   (Supprimer, Mode développeur coupé) ; installer les outils vidéo avant de filmer (un premier
+   usage hors prise), sinon l'analyse dure 2 à 3 min ;
+3. sur l'hôte, un récepteur des prises (PUT sur `192.168.122.1:8766`), puis
+   `python3 -I -B tournage.py <plan>` pour chaque plan, dans l'ordre, avec une image de contrôle
+   entre deux plans (`vm.capture`) ; `essai <plan>` rejoue les gestes sans filmer ;
+4. `montage.sh <dossier des prises> <dossier de sortie>` : temps relevés sur des planches d'images
+   (`ffmpeg ... select='gte(t,N)'` puis `magick montage`), à reprendre après un nouveau tournage.
 
-Capture : gdigrab plafonne vers 16 images/s dans cette VM (virtio-vga-gl ; ddagrab indisponible) ;
-la vidéo est livrée en 30 images/s et les gestes de souris sont lents pour rester fluides.
+Pièges rencontrés (tournage du 2026-12-15) :
+- la lecture YouTube 1080p60, décodée sans GPU, sature la VM : la capture n'écrit plus rien ; mettre
+  la vidéo en pause (touche multimédia `audioplay`, sans changer de fenêtre) ;
+- l'agent invité peut rendre la sortie d'une ancienne commande (numéro de processus réutilisé) :
+  juger sur le fichier reçu, pas sur la sortie de `curl` ;
+- `taskkill /im ffmpeg.exe` arrête aussi le ffmpeg de Tresse : ne pas filmer pendant une fusion ;
+- l'Explorateur met 3 à 4 s à se dessiner ; le premier clic sur une icône de la barre des tâches
+  après un sélecteur de fichiers peut ne rien ouvrir ;
+- Edge ouvre une nouvelle fenêtre sur la page d'accueil (actualités, météo de la ville) : floutée.

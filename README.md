@@ -63,6 +63,8 @@ irm https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.ps1 | i
 
 3. Tresse est dans le menu Démarrer.
 
+<a href="docs/video/installation-windows.mp4"><img src="docs/video/installation-windows.jpg" alt="Vidéo de 2 min 20 : installer Tresse sur Windows avec PowerShell, ajouter l'extension à Edge, télécharger une première vidéo" width="560"></a>
+
 **Pourquoi pas de droits administrateur ?** Tresse s'installe pour votre compte seulement, dans
 `%LOCALAPPDATA%\Tresse` : rien n'est écrit dans `C:\Program Files` ni dans les réglages de
 l'ordinateur. Les droits administrateur ne changent rien à l'antivirus : Microsoft Defender analyse
@@ -92,6 +94,8 @@ curl -fsSL https://raw.githubusercontent.com/0xfle1j4I/repo-tresse/main/install.
 ```
 
 Tresse apparaît dans le menu des applications, rubrique Internet.
+
+<a href="docs/video/installation-linux.mp4"><img src="docs/video/installation-linux.jpg" alt="Vidéo de 2 min 15 : installer Tresse sur Linux Mint avec le terminal, ajouter l'extension à Firefox, télécharger une première vidéo" width="560"></a>
 
 ## Extension du navigateur
 
